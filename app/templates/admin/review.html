@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+
+{% block title %}审核拍品 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.index') }}">管理后台</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('admin.review_list') }}">拍品审核</a></li>
+            <li class="breadcrumb-item active">审核拍品</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-box"></i> 拍品信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                                 class="img-fluid rounded" alt="{{ auction.title }}">
+                        </div>
+                        <div class="col-md-8">
+                            <h3>{{ auction.title }}</h3>
+                            <p class="text-muted">拍品编号：#{{ auction.id }}</p>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <span class="text-muted">起拍价</span>
+                                    <div class="fw-bold text-primary fs-4">¥{{ auction.starting_price|round(2) }}</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <span class="text-muted">保留价</span>
+                                    <div class="fw-bold">
+                                        {% if auction.reserve_price %}
+                                        ¥{{ auction.reserve_price|round(2) }}
+                                        {% else %}
+                                        无
+                                        {% endif %}
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <span class="text-muted">加价幅度</span>
+                                    <div class="fw-bold">¥{{ auction.increment|round(2) }}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="row mb-3">
+                                <div class="col-md-4">
+                                    <span class="text-muted">分类</span>
+                                    <div class="fw-bold">{{ auction.category }}</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <span class="text-muted">品相</span>
+                                    <div class="fw-bold">{{ auction.condition }}</div>
+                                </div>
+                                <div class="col-md-4">
+                                    <span class="text-muted">所在地</span>
+                                    <div class="fw-bold">{{ auction.location or '待定' }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if auction.description %}
+                    <div class="mb-3">
+                        <h6 class="text-muted">拍品描述</h6>
+                        <p>{{ auction.description }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    {% if auction.provenance %}
+                    <div class="mb-3">
+                        <h6 class="text-muted">来源传承</h6>
+                        <p>{{ auction.provenance }}</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person"></i> 提交者信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4 mb-2">
+                            <span class="text-muted">用户名</span>
+                            <div class="fw-bold">{{ auction.submitter.username if auction.submitter else '未知' }}</div>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <span class="text-muted">邮箱</span>
+                            <div class="fw-bold">{{ auction.submitter.email if auction.submitter else '未知' }}</div>
+                        </div>
+                        <div class="col-md-4 mb-2">
+                            <span class="text-muted">联系电话</span>
+                            <div class="fw-bold">{{ auction.submitter.phone if auction.submitter and auction.submitter.phone else '未填写' }}</div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <span class="text-muted">真实姓名</span>
+                            <div class="fw-bold">{{ auction.submitter.name if auction.submitter and auction.submitter.name else '未填写' }}</div>
+                        </div>
+                        <div class="col-md-6">
+                            <span class="text-muted">注册时间</span>
+                            <div class="fw-bold">{{ auction.submitter.member_since.strftime('%Y-%m-%d') if auction.submitter else '未知' }}</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h5 class="mb-0"><i class="bi bi-check2-square"></i> 审核操作</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">审核结果</label>
+                            {{ form.status(class="form-select") }}
+                        </div>
+                        
+                        <div id="rejection-reason" class="mb-3" style="display: none;">
+                            <label class="form-label">驳回原因</label>
+                            {{ form.rejection_reason(class="form-control", rows=3, placeholder="请填写驳回原因") }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <hr>
+                            <h6 class="text-muted"><i class="bi bi-calendar"></i> 排期设置（可选）</h6>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">预展开始时间</label>
+                            {{ form.preview_start_time(class="form-control", type="datetime-local") }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">预展结束时间</label>
+                            {{ form.preview_end_time(class="form-control", type="datetime-local") }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">拍卖开始时间</label>
+                            {{ form.auction_start_time(class="form-control", type="datetime-local") }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">拍卖结束时间</label>
+                            {{ form.auction_end_time(class="form-control", type="datetime-local") }}
+                        </div>
+                        
+                        <div class="d-grid gap-2">
+                            {{ form.submit(class="btn btn-primary btn-lg") }}
+                            <a href="{{ url_for('admin.review_list') }}" class="btn btn-outline-secondary">
+                                返回列表
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('status').addEventListener('change', function() {
+        var rejectionDiv = document.getElementById('rejection-reason');
+        if (this.value === 'rejected') {
+            rejectionDiv.style.display = 'block';
+        } else {
+            rejectionDiv.style.display = 'none';
+        }
+    });
+    
+    window.addEventListener('load', function() {
+        var statusEl = document.getElementById('status');
+        if (statusEl.value === 'rejected') {
+            document.getElementById('rejection-reason').style.display = 'block';
+        }
+    });
+</script>
+{% endblock %}

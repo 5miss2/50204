@@ -1,0 +1,265 @@
+{% extends "base.html" %}
+
+{% block title %}首页 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="hero-section">
+    <div class="container text-center">
+        <h1><i class="bi bi-gavel"></i> 中邮网院拍卖</h1>
+        <p class="lead">专业的在线拍卖平台，让珍贵藏品找到新的归宿</p>
+        <div class="mt-4">
+            <a href="{{ url_for('auction.list', status='active') }}" class="btn btn-gold btn-lg me-3">
+                <i class="bi bi-fire"></i> 立即竞拍
+            </a>
+            <a href="{{ url_for('auction.list', status='preview') }}" class="btn btn-outline-light btn-lg">
+                <i class="bi bi-eye"></i> 浏览预展
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="container mt-5">
+    <div class="row text-center mb-5">
+        <div class="col-md-3 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="text-primary mb-2">{{ stats.total_auctions }}</h3>
+                    <p class="text-muted mb-0">总拍品数</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="text-success mb-2">{{ stats.active_auctions }}</h3>
+                    <p class="text-muted mb-0">正在拍卖</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="text-warning mb-2">{{ stats.total_users }}</h3>
+                    <p class="text-muted mb-0">注册用户</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h3 class="text-info mb-2">{{ stats.total_bids }}</h3>
+                    <p class="text-muted mb-0">总出价次数</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    {% if active_auctions %}
+    <div class="mb-5">
+        <h2 class="section-title">
+            <i class="bi bi-fire text-danger"></i> 正在热拍
+        </h2>
+        <div class="row">
+            {% for auction in active_auctions %}
+            <div class="col-md-3 mb-4">
+                <div class="card auction-card h-100">
+                    <span class="badge bg-danger status-badge">
+                        <i class="bi bi-fire"></i> 拍卖中
+                    </span>
+                    <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                         class="card-img-top" alt="{{ auction.title }}">
+                    <div class="card-body">
+                        <h5 class="card-title text-truncate">{{ auction.title }}</h5>
+                        <p class="card-text text-muted small mb-2">
+                            <i class="bi bi-tag"></i> {{ auction.get_category_display() if auction.get_category_display else auction.category }}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted small">当前价格</span>
+                                <div class="price-display">
+                                    ¥{{ (auction.current_price or auction.starting_price)|round(2) }}
+                                </div>
+                            </div>
+                            <div class="text-end">
+                                <span class="text-muted small">出价次数</span>
+                                <div class="fw-bold">{{ auction.get_bid_count() }} 次</div>
+                            </div>
+                        </div>
+                        {% if auction.auction_end_time %}
+                        <div class="mt-3 text-center">
+                            <small class="text-muted">剩余时间</small>
+                            <div class="countdown" id="countdown-{{ auction.id }}">
+                                计算中...
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="{{ url_for('auction.detail', id=auction.id) }}" 
+                           class="btn btn-primary w-100">
+                            <i class="bi bi-bag-heart"></i> 立即出价
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div class="text-center mt-3">
+            <a href="{{ url_for('auction.list', status='active') }}" class="btn btn-outline-primary">
+                查看更多 <i class="bi bi-arrow-right"></i>
+            </a>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if preview_auctions %}
+    <div class="mb-5">
+        <h2 class="section-title">
+            <i class="bi bi-eye text-info"></i> 即将开拍
+        </h2>
+        <div class="row">
+            {% for auction in preview_auctions %}
+            <div class="col-md-3 mb-4">
+                <div class="card auction-card h-100">
+                    <span class="badge bg-info status-badge">
+                        <i class="bi bi-eye"></i> 预展中
+                    </span>
+                    <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                         class="card-img-top" alt="{{ auction.title }}">
+                    <div class="card-body">
+                        <h5 class="card-title text-truncate">{{ auction.title }}</h5>
+                        <p class="card-text text-muted small mb-2">
+                            <i class="bi bi-tag"></i> {{ auction.category }}
+                        </p>
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted small">起拍价</span>
+                                <div class="price-display">
+                                    ¥{{ auction.starting_price|round(2) }}
+                                </div>
+                            </div>
+                        </div>
+                        {% if auction.auction_start_time %}
+                        <div class="mt-3 text-center">
+                            <small class="text-muted">开拍时间</small>
+                            <div class="fw-bold text-primary">
+                                {{ auction.auction_start_time.strftime('%m-%d %H:%M') }}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="{{ url_for('auction.detail', id=auction.id) }}" 
+                           class="btn btn-outline-primary w-100">
+                            <i class="bi bi-eye"></i> 查看详情
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% if recently_ended %}
+    <div class="mb-5">
+        <h2 class="section-title">
+            <i class="bi bi-clock-history text-secondary"></i> 近期成交
+        </h2>
+        <div class="row">
+            {% for auction in recently_ended %}
+            <div class="col-md-3 mb-4">
+                <div class="card auction-card h-100">
+                    <span class="badge {% if auction.status == 'sold' %}bg-success{% else %}bg-secondary{% endif %} status-badge">
+                        {% if auction.status == 'sold' %}
+                        <i class="bi bi-check-circle"></i> 已成交
+                        {% else %}
+                        <i class="bi bi-x-circle"></i> 流拍
+                        {% endif %}
+                    </span>
+                    <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                         class="card-img-top" alt="{{ auction.title }}">
+                    <div class="card-body">
+                        <h5 class="card-title text-truncate">{{ auction.title }}</h5>
+                        <p class="card-text text-muted small mb-2">
+                            <i class="bi bi-tag"></i> {{ auction.category }}
+                        </p>
+                        {% if auction.status == 'sold' %}
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted small">成交价</span>
+                                <div class="price-display text-success">
+                                    ¥{{ auction.current_price|round(2) }}
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center py-2">
+                            <span class="text-secondary">无人出价</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                    <div class="card-footer bg-white">
+                        <a href="{{ url_for('auction.detail', id=auction.id) }}" 
+                           class="btn btn-outline-secondary w-100">
+                            <i class="bi bi-eye"></i> 查看详情
+                        </a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="row mb-5">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <h3 class="mb-4">如何参与拍卖？</h3>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <i class="bi bi-person-plus text-primary" style="font-size: 3rem;"></i>
+                            </div>
+                            <h5>1. 注册账号</h5>
+                            <p class="text-muted">免费注册成为会员</p>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <i class="bi bi-wallet2 text-primary" style="font-size: 3rem;"></i>
+                            </div>
+                            <h5>2. 缴纳保证金</h5>
+                            <p class="text-muted">缴纳拍品保证金获得竞拍资格</p>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <i class="bi bi-gavel text-primary" style="font-size: 3rem;"></i>
+                            </div>
+                            <h5>3. 参与竞拍</h5>
+                            <p class="text-muted">实时出价，公平竞争</p>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="mb-3">
+                                <i class="bi bi-truck text-primary" style="font-size: 3rem;"></i>
+                            </div>
+                            <h5>4. 成交收货</h5>
+                            <p class="text-muted">支付尾款，等待收货</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    {% for auction in active_auctions %}
+        {% if auction.auction_end_time %}
+        startCountdown('countdown-{{ auction.id }}', '{{ auction.auction_end_time.isoformat() }}');
+        {% endif %}
+    {% endfor %}
+</script>
+{% endblock %}

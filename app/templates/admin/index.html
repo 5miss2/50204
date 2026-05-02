@@ -1,0 +1,126 @@
+{% extends "base.html" %}
+
+{% block title %}管理后台 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4"><i class="bi bi-gear"></i> 管理后台</h2>
+    
+    <div class="row mb-4">
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-warning">
+                <div class="card-body">
+                    <h3 class="text-warning">{{ pending_count }}</h3>
+                    <p class="text-muted mb-0">待审核拍品</p>
+                </div>
+                <div class="card-footer bg-transparent border-top-0">
+                    <a href="{{ url_for('admin.review_list') }}" class="text-warning">
+                        查看详情 <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-danger">
+                <div class="card-body">
+                    <h3 class="text-danger">{{ active_count }}</h3>
+                    <p class="text-muted mb-0">进行中拍卖</p>
+                </div>
+                <div class="card-footer bg-transparent border-top-0">
+                    <a href="{{ url_for('admin.auctions_manage', status='active') }}" class="text-danger">
+                        查看详情 <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-primary">
+                <div class="card-body">
+                    <h3 class="text-primary">{{ total_users }}</h3>
+                    <p class="text-muted mb-0">注册用户</p>
+                </div>
+                <div class="card-footer bg-transparent border-top-0">
+                    <a href="{{ url_for('admin.users_manage') }}" class="text-primary">
+                        查看详情 <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3 mb-3">
+            <div class="card text-center border-success">
+                <div class="card-body">
+                    <h3 class="text-success">-</h3>
+                    <p class="text-muted mb-0">今日成交额</p>
+                </div>
+                <div class="card-footer bg-transparent border-top-0">
+                    <a href="#" class="text-success">
+                        查看详情 <i class="bi bi-arrow-right"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clipboard-check"></i> 拍品管理</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('admin.review_list') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-hourglass-split"></i> 待审核拍品
+                        {% if pending_count > 0 %}
+                        <span class="badge bg-danger float-end">{{ pending_count }}</span>
+                        {% endif %}
+                    </a>
+                    <a href="{{ url_for('admin.auctions_manage', status='active') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-fire"></i> 进行中拍卖
+                    </a>
+                    <a href="{{ url_for('admin.auctions_manage') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-grid-3x3-gap"></i> 全部拍品
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-wallet2"></i> 财务管理</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('admin.deposits_manage') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-credit-card"></i> 保证金管理
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="bi bi-cash-coin"></i> 支付记录
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="bi bi-arrow-return-left"></i> 退款管理
+                    </a>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4 mb-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-people"></i> 系统管理</h5>
+                </div>
+                <div class="list-group list-group-flush">
+                    <a href="{{ url_for('admin.users_manage') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-person-badge"></i> 用户管理
+                    </a>
+                    <a href="{{ url_for('logistics.list') }}" class="list-group-item list-group-item-action">
+                        <i class="bi bi-truck"></i> 物流管理
+                    </a>
+                    <a href="#" class="list-group-item list-group-item-action">
+                        <i class="bi bi-gear-wide-connected"></i> 系统设置
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

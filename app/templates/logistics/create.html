@@ -1,0 +1,162 @@
+{% extends "base.html" %}
+
+{% block title %}创建发货单 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-plus-circle"></i> 创建发货单</h5>
+                </div>
+                <div class="card-body">
+                    {% if auction %}
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6 class="text-muted">拍品信息</h6>
+                            <div class="d-flex">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                                     class="rounded me-3" style="width: 80px; height: 80px; object-fit: cover;">
+                                <div>
+                                    <h6 class="fw-bold">{{ auction.title }}</h6>
+                                    <p class="text-muted mb-1">
+                                        <i class="bi bi-tag"></i> {{ auction.category }}
+                                    </p>
+                                    <p class="mb-0">
+                                        <span class="text-muted">成交价格：</span>
+                                        <span class="fw-bold text-success">¥{{ auction.current_price|round(2) }}</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if winner %}
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6 class="text-muted">买家信息</h6>
+                            <div class="row">
+                                <div class="col-md-4 mb-2">
+                                    <span class="text-muted">用户名</span>
+                                    <div class="fw-bold">{{ winner.username }}</div>
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <span class="text-muted">真实姓名</span>
+                                    <div class="fw-bold">{{ winner.name or '未填写' }}</div>
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <span class="text-muted">联系电话</span>
+                                    <div class="fw-bold">{{ winner.phone or '未填写' }}</div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-12">
+                                    <span class="text-muted">收货地址</span>
+                                    <div class="fw-bold">{{ winner.address or '未填写' }}</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <h6 class="text-muted mb-3">物流信息</h6>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">{{ form.tracking_number.label.text }}</label>
+                                {{ form.tracking_number(class="form-control", placeholder="请输入物流单号") }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-truck"></i> {{ form.carrier.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.carrier(class="form-select") }}
+                            </div>
+                        </div>
+                        
+                        <h6 class="text-muted mb-3 mt-4">寄件人信息</h6>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.sender_name.label.text }}</label>
+                                {{ form.sender_name(class="form-control", placeholder="寄件人姓名") }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.sender_phone.label.text }}</label>
+                                {{ form.sender_phone(class="form-control", placeholder="寄件人电话") }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.sender_address.label.text }}</label>
+                                {{ form.sender_address(class="form-control", placeholder="寄件人地址") }}
+                            </div>
+                        </div>
+                        
+                        <h6 class="text-muted mb-3 mt-4">收件人信息</h6>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    {{ form.receiver_name.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.receiver_name(class="form-control", placeholder="收件人姓名") }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    {{ form.receiver_phone.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.receiver_phone(class="form-control", placeholder="收件人电话") }}
+                            </div>
+                            <div class="col-md-12 mb-3">
+                                <label class="form-label">
+                                    {{ form.receiver_address.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.receiver_address(class="form-control", placeholder="收件人详细地址") }}
+                            </div>
+                        </div>
+                        
+                        <h6 class="text-muted mb-3 mt-4">其他信息</h6>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.shipping_cost.label.text }}</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.shipping_cost(class="form-control", placeholder="运费") }}
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.insurance_cost.label.text }}</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.insurance_cost(class="form-control", placeholder="保险费") }}
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">{{ form.estimated_delivery.label.text }}</label>
+                                {{ form.estimated_delivery(class="form-control", type="date") }}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.notes.label.text }}</label>
+                            {{ form.notes(class="form-control", rows=2, placeholder="备注信息") }}
+                        </div>
+                        
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('logistics.list') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x"></i> 取消
+                            </a>
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

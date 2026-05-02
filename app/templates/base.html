@@ -1,0 +1,453 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}拍卖会竞价系统{% endblock %}</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #8B4513;
+            --secondary-color: #D4AF37;
+            --dark-color: #2C1810;
+            --light-color: #F5F5DC;
+        }
+        
+        body {
+            background-color: #f8f9fa;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .navbar {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--dark-color) 100%);
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+        
+        .navbar-brand {
+            color: var(--secondary-color) !important;
+            font-weight: bold;
+            font-size: 1.5rem;
+        }
+        
+        .navbar-nav .nav-link {
+            color: rgba(255,255,255,0.9) !important;
+        }
+        
+        .navbar-nav .nav-link:hover {
+            color: var(--secondary-color) !important;
+        }
+        
+        .navbar-nav .dropdown-menu {
+            border: none;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary-color) 0%, #A0522D 100%);
+            border-color: var(--primary-color);
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(135deg, var(--dark-color) 0%, var(--primary-color) 100%);
+            border-color: var(--dark-color);
+        }
+        
+        .btn-gold {
+            background: linear-gradient(135deg, var(--secondary-color) 0%, #B8860B 100%);
+            border-color: var(--secondary-color);
+            color: var(--dark-color);
+        }
+        
+        .btn-gold:hover {
+            background: linear-gradient(135deg, #DAA520 0%, var(--secondary-color) 100%);
+            border-color: #DAA520;
+            color: var(--dark-color);
+        }
+        
+        .card {
+            border: none;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.08);
+            transition: all 0.3s ease;
+        }
+        
+        .card:hover {
+            box-shadow: 0 5px 20px rgba(0,0,0,0.12);
+            transform: translateY(-2px);
+        }
+        
+        .auction-card {
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .auction-card .card-img-top {
+            height: 200px;
+            object-fit: cover;
+        }
+        
+        .auction-card .status-badge {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            z-index: 10;
+        }
+        
+        .price-display {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: var(--primary-color);
+        }
+        
+        .countdown {
+            font-family: 'Courier New', monospace;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #dc3545;
+        }
+        
+        .bid-history {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .bid-item {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+        
+        .bid-item:last-child {
+            border-bottom: none;
+        }
+        
+        .bid-item.highest {
+            background-color: #fff3cd;
+        }
+        
+        .footer {
+            background: var(--dark-color);
+            color: rgba(255,255,255,0.7);
+            padding: 40px 0 20px;
+            margin-top: auto;
+        }
+        
+        .footer h5 {
+            color: var(--secondary-color);
+            margin-bottom: 20px;
+        }
+        
+        .footer a {
+            color: rgba(255,255,255,0.6);
+            text-decoration: none;
+        }
+        
+        .footer a:hover {
+            color: var(--secondary-color);
+        }
+        
+        .hero-section {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--dark-color) 100%);
+            color: white;
+            padding: 60px 0;
+        }
+        
+        .hero-section h1 {
+            font-size: 2.5rem;
+            margin-bottom: 20px;
+        }
+        
+        .hero-section .lead {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .section-title {
+            font-size: 1.8rem;
+            font-weight: bold;
+            color: var(--primary-color);
+            margin-bottom: 30px;
+            position: relative;
+            padding-bottom: 10px;
+        }
+        
+        .section-title::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 60px;
+            height: 3px;
+            background: var(--secondary-color);
+        }
+        
+        .form-control:focus, .form-select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 0.2rem rgba(139, 69, 19, 0.25);
+        }
+        
+        .table-hover tbody tr:hover {
+            background-color: rgba(139, 69, 19, 0.05);
+        }
+        
+        .status-badge {
+            font-size: 0.85rem;
+            padding: 4px 8px;
+        }
+        
+        .breadcrumb {
+            background: transparent;
+            padding: 0;
+        }
+        
+        .nav-tabs .nav-link.active {
+            color: var(--primary-color);
+            font-weight: bold;
+        }
+        
+        .alert-success {
+            border-color: #28a745;
+            background-color: #d4edda;
+        }
+        
+        .alert-danger {
+            border-color: #dc3545;
+            background-color: #f8d7da;
+        }
+        
+        .alert-warning {
+            border-color: #ffc107;
+            background-color: #fff3cd;
+        }
+        
+        .alert-info {
+            border-color: #17a2b8;
+            background-color: #d1ecf1;
+        }
+        
+        @media (max-width: 768px) {
+            .hero-section h1 {
+                font-size: 1.8rem;
+            }
+            
+            .price-display {
+                font-size: 1.2rem;
+            }
+        }
+    </style>
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
+        <div class="container">
+            <a class="navbar-brand" href="{{ url_for('main.index') }}">
+                <i class="bi bi-gavel"></i> 中邮网院拍卖
+            </a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <ul class="navbar-nav me-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('main.index') }}">
+                            <i class="bi bi-house"></i> 首页
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auction.list', status='active') }}">
+                            <i class="bi bi-fire"></i> 正在拍卖
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="{{ url_for('auction.list', status='preview') }}">
+                            <i class="bi bi-eye"></i> 预展中
+                        </a>
+                    </li>
+                    {% if current_user.is_authenticated %}
+                        {% if current_user.can(8) %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auction.submit') }}">
+                                <i class="bi bi-plus-circle"></i> 提交拍品
+                            </a>
+                        </li>
+                        {% endif %}
+                    {% endif %}
+                </ul>
+                <ul class="navbar-nav">
+                    {% if current_user.is_authenticated %}
+                        <li class="nav-item dropdown">
+                            <a class="nav-link dropdown-toggle" href="#" id="userDropdown" role="button" data-bs-toggle="dropdown">
+                                <i class="bi bi-person-circle"></i> {{ current_user.username }}
+                            </a>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="{{ url_for('main.dashboard') }}">
+                                    <i class="bi bi-speedometer2"></i> 我的面板
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auction.my_auctions') }}">
+                                    <i class="bi bi-box"></i> 我的拍品
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('payment.my_deposits') }}">
+                                    <i class="bi bi-wallet2"></i> 我的保证金
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('payment.my_payments') }}">
+                                    <i class="bi bi-credit-card"></i> 我的支付
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('logistics.list') }}">
+                                    <i class="bi bi-truck"></i> 我的物流
+                                </a></li>
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auth.profile') }}">
+                                    <i class="bi bi-person-gear"></i> 个人资料
+                                </a></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auth.change_password') }}">
+                                    <i class="bi bi-key"></i> 修改密码
+                                </a></li>
+                                {% if current_user.can(16) %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('admin.index') }}">
+                                    <i class="bi bi-gear"></i> 管理后台
+                                </a></li>
+                                {% endif %}
+                                <li><hr class="dropdown-divider"></li>
+                                <li><a class="dropdown-item" href="{{ url_for('auth.logout') }}">
+                                    <i class="bi bi-box-arrow-right"></i> 退出登录
+                                </a></li>
+                            </ul>
+                        </li>
+                    {% else %}
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.login') }}">
+                                <i class="bi bi-box-arrow-in-right"></i> 登录
+                            </a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" href="{{ url_for('auth.register') }}">
+                                <i class="bi bi-person-plus"></i> 注册
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            <div class="container mt-3">
+                {% for category, message in messages %}
+                    {% set alert_class = 'alert-info' %}
+                    {% if category == 'success' %}
+                        {% set alert_class = 'alert-success' %}
+                    {% elif category == 'danger' %}
+                        {% set alert_class = 'alert-danger' %}
+                    {% elif category == 'warning' %}
+                        {% set alert_class = 'alert-warning' %}
+                    {% endif %}
+                    <div class="alert {{ alert_class }} alert-dismissible fade show" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    {% endwith %}
+
+    {% block content %}{% endblock %}
+
+    <footer class="footer">
+        <div class="container">
+            <div class="row">
+                <div class="col-md-4">
+                    <h5><i class="bi bi-gavel"></i> 中邮网院拍卖</h5>
+                    <p>专业的在线拍卖平台，为您提供安全、便捷的拍卖服务。</p>
+                </div>
+                <div class="col-md-4">
+                    <h5>快速链接</h5>
+                    <ul class="list-unstyled">
+                        <li><a href="{{ url_for('auction.list', status='active') }}">正在拍卖</a></li>
+                        <li><a href="{{ url_for('auction.list', status='preview') }}">预展中</a></li>
+                        <li><a href="{{ url_for('main.help') }}">帮助中心</a></li>
+                        <li><a href="{{ url_for('main.about') }}">关于我们</a></li>
+                    </ul>
+                </div>
+                <div class="col-md-4">
+                    <h5>联系我们</h5>
+                    <ul class="list-unstyled">
+                        <li><i class="bi bi-telephone"></i> 客服电话：400-888-8888</li>
+                        <li><i class="bi bi-envelope"></i> 邮箱：support@auction.com</li>
+                        <li><i class="bi bi-geo-alt"></i> 地址：北京市朝阳区xxx</li>
+                    </ul>
+                </div>
+            </div>
+            <hr style="border-color: rgba(255,255,255,0.1);">
+            <div class="text-center">
+                <p>&copy; 2024 中邮网院拍卖系统. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <script>
+        var socket;
+        function initSocket() {
+            socket = io({
+                transports: ['websocket', 'polling']
+            });
+            
+            socket.on('connect', function() {
+                console.log('Connected to server');
+            });
+            
+            socket.on('disconnect', function() {
+                console.log('Disconnected from server');
+            });
+        }
+        
+        function formatCurrency(amount) {
+            return '¥' + amount.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+        
+        function formatTime(dateStr) {
+            var date = new Date(dateStr);
+            return date.toLocaleString('zh-CN');
+        }
+        
+        function startCountdown(elementId, endTimeStr) {
+            var element = document.getElementById(elementId);
+            if (!element) return;
+            
+            function update() {
+                var now = new Date().getTime();
+                var endTime = new Date(endTimeStr).getTime();
+                var remaining = endTime - now;
+                
+                if (remaining <= 0) {
+                    element.innerHTML = '已结束';
+                    element.classList.remove('text-danger');
+                    element.classList.add('text-secondary');
+                    return;
+                }
+                
+                var days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+                var hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                var minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+                var seconds = Math.floor((remaining % (1000 * 60)) / 1000);
+                
+                var display = '';
+                if (days > 0) display += days + '天 ';
+                display += String(hours).padStart(2, '0') + ':' + 
+                           String(minutes).padStart(2, '0') + ':' + 
+                           String(seconds).padStart(2, '0');
+                
+                element.innerHTML = display;
+            }
+            
+            update();
+            setInterval(update, 1000);
+        }
+    </script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

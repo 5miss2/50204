@@ -1,0 +1,195 @@
+{% extends "base.html" %}
+
+{% block title %}帮助中心 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="text-center mb-5"><i class="bi bi-question-circle"></i> 帮助中心</h2>
+    
+    <div class="row">
+        <div class="col-md-3">
+            <div class="list-group sticky-top" style="top: 80px;">
+                <a href="#getting-started" class="list-group-item list-group-item-action active">
+                    新手入门
+                </a>
+                <a href="#bidding" class="list-group-item list-group-item-action">
+                    竞价说明
+                </a>
+                <a href="#payment" class="list-group-item list-group-item-action">
+                    支付相关
+                </a>
+                <a href="#shipping" class="list-group-item list-group-item-action">
+                    物流配送
+                </a>
+                <a href="#rules" class="list-group-item list-group-item-action">
+                    平台规则
+                </a>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div id="getting-started" class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-rocket-takeoff"></i> 新手入门</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-primary">1. 如何注册账号？</h6>
+                    <p class="mb-4">
+                        点击页面右上角的"注册"按钮，填写邮箱、用户名、密码等基本信息即可完成注册。
+                        建议填写真实姓名和联系方式，以便后续交易。
+                    </p>
+                    
+                    <h6 class="text-primary">2. 如何参与竞拍？</h6>
+                    <p class="mb-4">
+                        <ol>
+                            <li>浏览拍品：在"正在拍卖"或"预展中"页面浏览感兴趣的拍品</li>
+                            <li>缴纳保证金：点击拍品详情页的"缴纳保证金"按钮完成支付</li>
+                            <li>参与竞价：保证金支付成功后即可开始出价</li>
+                        </ol>
+                    </p>
+                    
+                    <h6 class="text-primary">3. 如何提交拍品？</h6>
+                    <p>
+                        登录后点击"提交拍品"按钮，填写拍品的详细信息（名称、描述、起拍价等），
+                        提交后等待管理员审核。审核通过后，拍品将进入预展或拍卖状态。
+                    </p>
+                </div>
+            </div>
+            
+            <div id="bidding" class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-gavel"></i> 竞价说明</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-primary">1. 竞价规则</h6>
+                    <p class="mb-4">
+                        <ul>
+                            <li>每个拍品都有固定的加价幅度</li>
+                            <li>出价必须高于当前最高价加上加价幅度</li>
+                            <li>拍卖结束时，出价最高者获得拍品</li>
+                            <li>如需撤销出价，请联系客服</li>
+                        </ul>
+                    </p>
+                    
+                    <h6 class="text-primary">2. 什么是保留价？</h6>
+                    <p class="mb-4">
+                        保留价是卖家设定的最低成交价格。如果拍卖结束时最高出价未达到保留价，
+                        拍品将流拍，不会成交。
+                    </p>
+                    
+                    <h6 class="text-primary">3. 竞价倒计时</h6>
+                    <p>
+                        每个拍品都有明确的拍卖结束时间。页面上会显示实时倒计时。
+                        建议提前关注心仪的拍品，避免错过竞价机会。
+                    </p>
+                </div>
+            </div>
+            
+            <div id="payment" class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-credit-card"></i> 支付相关</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-primary">1. 保证金说明</h6>
+                    <p class="mb-4">
+                        <ul>
+                            <li>参与竞价前需要缴纳保证金，金额一般为起拍价的10%</li>
+                            <li>未成交者的保证金将在拍卖结束后自动退还</li>
+                            <li>成交者的保证金将抵扣部分货款</li>
+                            <li>违约者的保证金将被扣除</li>
+                        </ul>
+                    </p>
+                    
+                    <h6 class="text-primary">2. 支持的支付方式</h6>
+                    <p class="mb-4">
+                        目前支持以下支付方式：
+                        <ul>
+                            <li>支付宝</li>
+                            <li>微信支付</li>
+                            <li>银行转账</li>
+                            <li>余额支付</li>
+                        </ul>
+                    </p>
+                    
+                    <h6 class="text-primary">3. 货款支付</h6>
+                    <p>
+                        成交后，买家需要在规定时间内支付尾款。支付成功后，
+                        卖家将安排发货。如逾期未支付，保证金将被扣除。
+                    </p>
+                </div>
+            </div>
+            
+            <div id="shipping" class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-truck"></i> 物流配送</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-primary">1. 发货流程</h6>
+                    <p class="mb-4">
+                        <ol>
+                            <li>买家完成支付</li>
+                            <li>卖家确认收款</li>
+                            <li>卖家安排发货并填写物流单号</li>
+                            <li>买家可以在"我的物流"中查看物流状态</li>
+                            <li>买家收到货后确认收货</li>
+                        </ol>
+                    </p>
+                    
+                    <h6 class="text-primary">2. 物流追踪</h6>
+                    <p class="mb-4">
+                        发货后，买家可以在"我的物流"页面查看物流信息，包括：
+                        <ul>
+                            <li>物流公司和运单号</li>
+                            <li>当前物流状态</li>
+                            <li>预计送达时间</li>
+                            <li>物流轨迹更新</li>
+                        </ul>
+                    </p>
+                    
+                    <h6 class="text-primary">3. 运费说明</h6>
+                    <p>
+                        运费承担方式由买卖双方协商确定。一般情况下，大额拍品卖家承担运费，
+                        小额拍品买家承担运费。具体以拍品详情页说明为准。
+                    </p>
+                </div>
+            </div>
+            
+            <div id="rules" class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-journal-text"></i> 平台规则</h5>
+                </div>
+                <div class="card-body">
+                    <h6 class="text-primary">1. 禁止行为</h6>
+                    <p class="mb-4">
+                        <ul>
+                            <li>虚假出价、恶意抬价</li>
+                            <li>使用多个账号进行围标</li>
+                            <li>提交虚假拍品信息</li>
+                            <li>成交后拒不付款或拒不发货</li>
+                            <li>其他违反公平交易的行为</li>
+                        </ul>
+                    </p>
+                    
+                    <h6 class="text-primary">2. 违规处理</h6>
+                    <p class="mb-4">
+                        对于违规行为，平台将采取以下措施：
+                        <ul>
+                            <li>扣除保证金</li>
+                            <li>限制账户权限</li>
+                            <li>冻结账户</li>
+                            <li>追究法律责任</li>
+                        </ul>
+                    </p>
+                    
+                    <h6 class="text-primary">3. 争议解决</h6>
+                    <p>
+                        如遇交易纠纷，双方可先协商解决。协商不成的，可向平台申请调解。
+                        平台将根据交易记录和双方提供的证据进行仲裁。如仍无法达成一致，
+                        可通过法律途径解决。
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

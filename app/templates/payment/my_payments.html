@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}我的支付 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4"><i class="bi bi-credit-card"></i> 我的支付</h2>
+    
+    {% if payments %}
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>支付单号</th>
+                            <th>类型</th>
+                            <th>拍品</th>
+                            <th>金额</th>
+                            <th>支付方式</th>
+                            <th>状态</th>
+                            <th>支付时间</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in payments %}
+                        <tr>
+                            <td>
+                                <small class="text-muted">{{ payment.transaction_id }}</small>
+                            </td>
+                            <td>
+                                {% set type_class = {
+                                    'deposit': 'bg-info',
+                                    'purchase': 'bg-primary',
+                                    'refund': 'bg-warning',
+                                    'commission': 'bg-secondary'
+                                } %}
+                                {% set type_text = {
+                                    'deposit': '保证金',
+                                    'purchase': '购货款',
+                                    'refund': '退款',
+                                    'commission': '佣金'
+                                } %}
+                                <span class="badge {{ type_class.get(payment.payment_type, 'bg-secondary') }}">
+                                    {{ type_text.get(payment.payment_type, payment.payment_type) }}
+                                </span>
+                            </td>
+                            <td>
+                                {% set auction = payment.auction %}
+                                {% if auction %}
+                                <a href="{{ url_for('auction.detail', id=auction.id) }}">
+                                    {{ auction.title[:25] }}{% if auction.title|length > 25 %}...{% endif %}
+                                </a>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td class="fw-bold 
+                                {% if payment.payment_type == 'refund' %}text-success
+                                {% else %}text-danger{% endif %}">
+                                {% if payment.payment_type == 'refund' %}+{% else %}-{% endif %}
+                                ¥{{ payment.amount|round(2) }}
+                            </td>
+                            <td>{{ payment.payment_method or '-' }}</td>
+                            <td>
+                                {% set status_class = {
+                                    'pending': 'bg-warning',
+                                    'processing': 'bg-info',
+                                    'completed': 'bg-success',
+                                    'failed': 'bg-danger',
+                                    'refunded': 'bg-secondary',
+                                    'cancelled': 'bg-secondary'
+                                } %}
+                                {% set status_text = {
+                                    'pending': '待支付',
+                                    'processing': '处理中',
+                                    'completed': '已完成',
+                                    'failed': '失败',
+                                    'refunded': '已退款',
+                                    'cancelled': '已取消'
+                                } %}
+                                <span class="badge {{ status_class.get(payment.status, 'bg-secondary') }}">
+                                    {{ status_text.get(payment.status, payment.status) }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if payment.processed_at %}
+                                {{ payment.processed_at.strftime('%Y-%m-%d %H:%M') }}
+                                {% else %}
+                                {{ payment.created_at.strftime('%Y-%m-%d %H:%M') }}
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-credit-card text-secondary" style="font-size: 5rem;"></i>
+        <h3 class="mt-3 text-muted">暂无支付记录</h3>
+        <p class="text-muted mb-4">您还没有任何支付记录</p>
+        <a href="{{ url_for('auction.list', status='active') }}" class="btn btn-primary">
+            <i class="bi bi-fire"></i> 浏览正在拍卖的拍品
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
