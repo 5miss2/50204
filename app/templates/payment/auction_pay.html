@@ -50,7 +50,7 @@
                     </div>
                     
                     {% if remaining_amount > 0 %}
-                    <form method="POST">
+                    <form method="POST" id="payment-form">
                         {{ form.hidden_tag() }}
                         
                         <div class="mb-4">
@@ -59,17 +59,21 @@
                         </div>
                         
                         <div class="d-grid mb-3">
-                            {{ form.submit(class="btn btn-primary btn-lg", value="确认支付 ¥" ~ remaining_amount|round(2)) }}
+                            <button type="button" class="btn btn-primary btn-lg" id="payment-btn">
+                                确认支付 ¥{{ remaining_amount|round(2) }}
+                            </button>
                         </div>
                     </form>
                     {% else %}
                     <div class="alert alert-success text-center">
                         <i class="bi bi-check-circle"></i> 保证金已足额抵扣，无需额外支付
                     </div>
-                    <form method="POST">
+                    <form method="POST" id="confirm-form">
                         {{ form.hidden_tag() }}
                         <div class="d-grid">
-                            {{ form.submit(class="btn btn-success btn-lg", value="确认收货") }}
+                            <button type="button" class="btn btn-success btn-lg" id="confirm-btn">
+                                确认收货
+                            </button>
                         </div>
                     </form>
                     {% endif %}
@@ -84,4 +88,43 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var paymentBtn = document.getElementById('payment-btn');
+    var confirmBtn = document.getElementById('confirm-btn');
+    
+    if (paymentBtn) {
+        paymentBtn.addEventListener('click', async function() {
+            var confirmed = await showConfirmModal(
+                '确认支付',
+                '您确定要支付尾款 ¥{{ remaining_amount|round(2) }} 吗？<br><br>总成交价格：¥{{ total_amount|round(2) }}<br>保证金抵扣：¥{{ deposit_used|round(2) }}',
+                '确认支付',
+                '取消'
+            );
+            
+            if (confirmed) {
+                setButtonLoading(this, true);
+                document.getElementById('payment-form').submit();
+            }
+        });
+    }
+    
+    if (confirmBtn) {
+        confirmBtn.addEventListener('click', async function() {
+            var confirmed = await showConfirmModal(
+                '确认收货',
+                '您确定要确认收货吗？<br><br>保证金 ¥{{ deposit_used|round(2) }} 将自动抵扣货款。',
+                '确认收货',
+                '取消'
+            );
+            
+            if (confirmed) {
+                setButtonLoading(this, true);
+                document.getElementById('confirm-form').submit();
+            }
+        });
+    }
+</script>
 {% endblock %}

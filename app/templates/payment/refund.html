@@ -40,7 +40,7 @@
                         保证金将原路退回至您的支付账户，预计1-3个工作日到账。
                     </div>
                     
-                    <form method="POST">
+                    <form method="POST" id="refund-form">
                         {{ form.hidden_tag() }}
                         
                         <div class="mb-4">
@@ -49,7 +49,9 @@
                         </div>
                         
                         <div class="d-grid mb-3">
-                            {{ form.submit(class="btn btn-primary btn-lg") }}
+                            <button type="button" class="btn btn-primary btn-lg" id="refund-btn">
+                                确认退款
+                            </button>
                         </div>
                         
                         <div class="text-center">
@@ -63,4 +65,22 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('refund-btn').addEventListener('click', async function() {
+        var confirmed = await showConfirmModal(
+            '确认退款',
+            '您确定要申请退款 ¥{{ deposit.amount|round(2) }} 吗？<br><br>保证金将原路退回至您的支付账户，预计1-3个工作日到账。',
+            '确认退款',
+            '取消'
+        );
+        
+        if (confirmed) {
+            setButtonLoading(this, true);
+            document.getElementById('refund-form').submit();
+        }
+    });
+</script>
 {% endblock %}

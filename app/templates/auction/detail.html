@@ -123,7 +123,7 @@
                                             <i class="bi bi-gavel"></i> 确认出价
                                         </button>
                                     </div>
-                                    <small class="text-muted">
+                                    <small class="text-muted" id="min-bid-info">
                                         当前最低出价：¥{{ ((highest_bid.amount if highest_bid else auction.starting_price) + auction.increment)|round(2) }}
                                     </small>
                                 </div>
@@ -240,6 +240,7 @@
     var currentPrice = {{ highest_bid.amount if highest_bid else auction.starting_price }};
     var increment = {{ auction.increment }};
     var auctionStatus = '{{ auction.status }}';
+    var isBidding = false;
     
     {% if auction.auction_end_time %}
     startCountdown('main-countdown', '{{ auction.auction_end_time.isoformat() }}');
@@ -261,17 +262,51 @@
         socket.on('price_update', function(data) {
             if (data.auction_id == auctionId) {
                 currentPrice = data.current_price;
-                document.getElementById('current-price').textContent = '¥' + currentPrice.toLocaleString('zh-CN', {minimumFractionDigits: 2});
+                var priceEl = document.getElementById('current-price');
+                priceEl.textContent = '¥' + currentPrice.toLocaleString('zh-CN', {minimumFractionDigits: 2});
+                priceEl.classList.add('price-change');
+                setTimeout(function() {
+                    priceEl.classList.remove('price-change');
+                }, 500);
                 updateMinimumBid();
             }
         });
         
         socket.on('bid_error', function(data) {
-            alert('出价失败：' + data.message);
+            isBidding = false;
+            setButtonLoading(document.getElementById('place-bid-btn'), false);
+            
+            var errorMessage = data.message;
+            var errorType = 'error';
+            
+            switch(data.code) {
+                case 'NOT_AUTHENTICATED':
+                    errorMessage = '请先登录后再出价';
+                    errorType = 'warning';
+                    break;
+                case 'NO_DEPOSIT':
+                    errorMessage = '需要先缴纳保证金才能参与竞价';
+                    errorType = 'warning';
+                    break;
+                case 'BID_TOO_LOW':
+                    errorMessage = '出价必须高于当前最高价 ¥' + data.current_highest.toLocaleString('zh-CN', {minimumFractionDigits: 2});
+                    break;
+                case 'AUCTION_NOT_ACTIVE':
+                    errorMessage = '该拍卖已结束或不接受出价';
+                    errorType = 'warning';
+                    break;
+                case 'SELF_BID':
+                    errorMessage = '您不能对自己提交的拍品出价';
+                    break;
+            }
+            
+            showToast(errorMessage, errorType);
         });
         
         socket.on('bid_success', function(data) {
-            alert('出价成功！您的出价：¥' + data.amount.toLocaleString('zh-CN', {minimumFractionDigits: 2}));
+            isBidding = false;
+            setButtonLoading(document.getElementById('place-bid-btn'), false);
+            showToast('出价成功！您的出价：¥' + data.amount.toLocaleString('zh-CN', {minimumFractionDigits: 2}), 'success');
         });
     }
     
@@ -279,7 +314,7 @@
         var bidHistory = document.getElementById('bid-history');
         if (!bidHistory) return;
         
-        var newBidHtml = '<div class="bid-item">' +
+        var newBidHtml = '<div class="bid-item bid-flash">' +
             '<div class="d-flex justify-content-between">' +
             '<div>' +
             '<strong>' + data.bidder + '</strong>' +
@@ -296,8 +331,7 @@
         
         var bidCount = document.getElementById('bid-count');
         if (bidCount) {
-            var count = parseInt(bidCount.textContent) + 1;
-            bidCount.textContent = count + ' 次';
+            bidCount.textContent = data.bid_count + ' 次';
         }
         
         var items = bidHistory.querySelectorAll('.bid-item');
@@ -314,11 +348,18 @@
                 }
             }
         });
+        
+        setTimeout(function() {
+            var firstItem = bidHistory.querySelector('.bid-item');
+            if (firstItem) {
+                firstItem.classList.remove('bid-flash');
+            }
+        }, 800);
     }
     
     function updateMinimumBid() {
         var minBid = currentPrice + increment;
-        var infoEl = document.querySelector('.small.text-muted');
+        var infoEl = document.getElementById('min-bid-info');
         if (infoEl) {
             infoEl.textContent = '当前最低出价：¥' + minBid.toLocaleString('zh-CN', {minimumFractionDigits: 2});
         }
@@ -333,19 +374,38 @@
         });
     });
     
-    document.getElementById('place-bid-btn').addEventListener('click', function() {
+    document.getElementById('place-bid-btn').addEventListener('click', async function() {
+        if (isBidding) {
+            showToast('正在处理出价，请稍候...', 'info');
+            return;
+        }
+        
         var bidAmount = parseFloat(document.getElementById('bid-amount').value);
+        var minBid = currentPrice + increment;
         
         if (!bidAmount || bidAmount <= 0) {
-            alert('请输入有效的出价金额');
+            showToast('请输入有效的出价金额', 'warning');
             return;
         }
         
-        var minBid = currentPrice + increment;
         if (bidAmount < minBid) {
-            alert('出价必须至少为 ¥' + minBid.toLocaleString('zh-CN', {minimumFractionDigits: 2}));
+            showToast('出价必须至少为 ¥' + minBid.toLocaleString('zh-CN', {minimumFractionDigits: 2}), 'warning');
             return;
         }
+        
+        var confirmed = await showConfirmModal(
+            '确认出价',
+            '您确定要出价 ¥' + bidAmount.toLocaleString('zh-CN', {minimumFractionDigits: 2}) + ' 吗？<br>一旦出价，将无法撤销。',
+            '确认出价',
+            '取消'
+        );
+        
+        if (!confirmed) {
+            return;
+        }
+        
+        isBidding = true;
+        setButtonLoading(this, true);
         
         socket.emit('place_bid', {
             auction_id: auctionId,

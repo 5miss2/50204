@@ -61,7 +61,7 @@ def on_leave(data):
 @socketio.on('place_bid')
 def on_place_bid(data):
     if not current_user.is_authenticated:
-        emit('bid_error', {'message': '请先登录'})
+        emit('bid_error', {'message': '请先登录', 'code': 'NOT_AUTHENTICATED'})
         return
     
     auction_id = data.get('auction_id')
@@ -70,7 +70,7 @@ def on_place_bid(data):
     is_auto = data.get('is_auto', False)
     
     if not auction_id or not bid_amount:
-        emit('bid_error', {'message': '无效的出价参数'})
+        emit('bid_error', {'message': '无效的出价参数', 'code': 'INVALID_PARAMS'})
         return
     
     try:
@@ -78,77 +78,96 @@ def on_place_bid(data):
         if max_bid:
             max_bid = float(max_bid)
     except (TypeError, ValueError):
-        emit('bid_error', {'message': '出价金额无效'})
+        emit('bid_error', {'message': '出价金额无效', 'code': 'INVALID_AMOUNT'})
         return
     
-    auction = Auction.query.get(auction_id)
-    if not auction:
-        emit('bid_error', {'message': '拍品不存在'})
-        return
-    
-    if not auction.is_active():
-        emit('bid_error', {'message': '该拍卖当前不接受出价'})
-        return
-    
-    if auction.submitter_id == current_user.id:
-        emit('bid_error', {'message': '您不能对自己提交的拍品出价'})
-        return
-    
-    deposit = Deposit.query.filter_by(
-        user_id=current_user.id,
-        auction_id=auction_id,
-        status=DepositStatus.PAID
-    ).first()
-    
-    if not deposit:
-        emit('bid_error', {'message': '请先缴纳保证金才能参与竞价'})
-        return
-    
-    highest_bid = auction.get_highest_bid()
-    current_highest = highest_bid.amount if highest_bid else auction.starting_price
-    
-    if bid_amount <= current_highest:
-        emit('bid_error', {
-            'message': f'出价必须高于当前最高价 ¥{current_highest:,.2f}'
-        })
-        return
-    
-    min_increment = auction.increment if auction.increment else 100
-    if bid_amount < current_highest + min_increment:
-        emit('bid_error', {
-            'message': f'出价必须至少高于当前价格 ¥{min_increment:,.2f}'
-        })
-        return
-    
-    new_bid = Bid(
-        auction_id=auction_id,
-        user_id=current_user.id,
-        amount=bid_amount,
-        max_bid=max_bid,
-        is_auto=is_auto
-    )
-    
-    db.session.add(new_bid)
-    auction.current_price = bid_amount
-    db.session.commit()
-    
-    bid_data = {
-        'auction_id': auction_id,
-        'bidder': current_user.username,
-        'bidder_id': current_user.id,
-        'amount': bid_amount,
-        'time': datetime.utcnow().isoformat(),
-        'is_auto': is_auto
-    }
-    
-    emit('bid_success', bid_data)
-    emit('new_bid', bid_data, room=f'auction_{auction_id}')
-    
-    emit('price_update', {
-        'auction_id': auction_id,
-        'current_price': bid_amount,
-        'bidder': current_user.username
-    }, room=f'auction_{auction_id}')
+    try:
+        with db.session.begin_nested():
+            auction = Auction.query.filter_by(id=auction_id).with_for_update().first()
+            
+            if not auction:
+                emit('bid_error', {'message': '拍品不存在', 'code': 'AUCTION_NOT_FOUND'})
+                return
+            
+            if not auction.is_active():
+                emit('bid_error', {'message': '该拍卖当前不接受出价', 'code': 'AUCTION_NOT_ACTIVE'})
+                return
+            
+            if auction.submitter_id == current_user.id:
+                emit('bid_error', {'message': '您不能对自己提交的拍品出价', 'code': 'SELF_BID'})
+                return
+            
+            deposit = Deposit.query.filter_by(
+                user_id=current_user.id,
+                auction_id=auction_id,
+                status=DepositStatus.PAID
+            ).first()
+            
+            if not deposit:
+                emit('bid_error', {'message': '请先缴纳保证金才能参与竞价', 'code': 'NO_DEPOSIT'})
+                return
+            
+            highest_bid = Bid.query.filter_by(
+                auction_id=auction_id
+            ).order_by(Bid.amount.desc()).with_for_update().first()
+            
+            current_highest = highest_bid.amount if highest_bid else auction.starting_price
+            
+            if bid_amount <= current_highest:
+                emit('bid_error', {
+                    'message': f'出价必须高于当前最高价 ¥{current_highest:,.2f}',
+                    'code': 'BID_TOO_LOW',
+                    'current_highest': current_highest
+                })
+                return
+            
+            min_increment = auction.increment if auction.increment else 100
+            if bid_amount < current_highest + min_increment:
+                emit('bid_error', {
+                    'message': f'出价必须至少高于当前价格 ¥{min_increment:,.2f}',
+                    'code': 'INCREMENT_TOO_SMALL',
+                    'min_increment': min_increment
+                })
+                return
+            
+            new_bid = Bid(
+                auction_id=auction_id,
+                user_id=current_user.id,
+                amount=bid_amount,
+                max_bid=max_bid,
+                is_auto=is_auto
+            )
+            
+            db.session.add(new_bid)
+            auction.current_price = bid_amount
+            db.session.flush()
+        
+        db.session.commit()
+        
+        bid_data = {
+            'auction_id': auction_id,
+            'bidder': current_user.username,
+            'bidder_id': current_user.id,
+            'amount': bid_amount,
+            'time': datetime.utcnow().isoformat(),
+            'is_auto': is_auto,
+            'bid_count': Bid.query.filter_by(auction_id=auction_id).count()
+        }
+        
+        emit('bid_success', bid_data)
+        emit('new_bid', bid_data, room=f'auction_{auction_id}')
+        
+        emit('price_update', {
+            'auction_id': auction_id,
+            'current_price': bid_amount,
+            'bidder': current_user.username,
+            'bidder_id': current_user.id
+        }, room=f'auction_{auction_id}')
+        
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f'Bid error: {str(e)}')
+        emit('bid_error', {'message': '出价失败，请稍后重试', 'code': 'SERVER_ERROR'})
 
 
 @socketio.on('get_auction_status')

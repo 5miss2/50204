@@ -233,12 +233,125 @@
             
             .price-display {
                 font-size: 1.2rem;
+width: 100%;
             }
+        }
+        
+        .toast-container-custom {
+            position: fixed;
+            top: 80px;
+            right: 20px;
+            z-index: 1060;
+        }
+        
+        .toast-success {
+            background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+            color: white;
+            border: none;
+        }
+        
+        .toast-error {
+            background: linear-gradient(135deg, #dc3545 0%, #c82333 100%);
+            color: white;
+            border: none;
+        }
+        
+        .toast-warning {
+            background: linear-gradient(135deg, #ffc107 0%, #e0a800 100%);
+            color: #212529;
+            border: none;
+        }
+        
+        .toast-info {
+            background: linear-gradient(135deg, #17a2b8 0%, #138496 100%);
+            color: white;
+            border: none;
+        }
+        
+        .bid-flash {
+            animation: bidFlash 0.8s ease-in-out;
+        }
+        
+        @keyframes bidFlash {
+            0% { background-color: rgba(255, 193, 7, 0.5); }
+            50% { background-color: rgba(255, 193, 7, 0.2); }
+            100% { background-color: transparent; }
+        }
+        
+        .price-change {
+            animation: priceChange 0.5s ease-in-out;
+        }
+        
+        @keyframes priceChange {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.15); color: #dc3545; }
+            100% { transform: scale(1); }
+        }
+        
+        .btn-loading {
+            pointer-events: none;
+            opacity: 0.7;
+        }
+        
+        .btn-loading .spinner {
+            display: inline-block;
+            width: 1rem;
+            height: 1rem;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.75s linear infinite;
+            margin-right: 0.5rem;
+            vertical-align: text-top;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .confirm-modal-backdrop {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+        
+        .confirm-modal {
+            background: white;
+            border-radius: 10px;
+            padding: 25px;
+            max-width: 400px;
+            width: 90%;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+        
+        .confirm-modal h5 {
+            margin-bottom: 15px;
+            font-weight: bold;
+        }
+        
+        .confirm-modal p {
+            margin-bottom: 20px;
+            color: #6c757d;
+        }
+        
+        .confirm-modal .btn-group {
+            display: flex;
+            gap: 10px;
+            justify-content: flex-end;
         }
     </style>
     {% block extra_css %}{% endblock %}
 </head>
 <body>
+    <div class="toast-container-custom" id="toast-container"></div>
+    
     <nav class="navbar navbar-expand-lg navbar-dark sticky-top">
         <div class="container">
             <a class="navbar-brand" href="{{ url_for('main.index') }}">
@@ -446,6 +559,101 @@
             
             update();
             setInterval(update, 1000);
+        }
+        
+        function showToast(message, type) {
+            var container = document.getElementById('toast-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.className = 'toast-container-custom';
+                container.id = 'toast-container';
+                document.body.appendChild(container);
+            }
+            
+            var toastClass = 'toast-info';
+            var icon = 'info-circle';
+            if (type === 'success') {
+                toastClass = 'toast-success';
+                icon = 'check-circle';
+            } else if (type === 'error') {
+                toastClass = 'toast-error';
+                icon = 'x-circle';
+            } else if (type === 'warning') {
+                toastClass = 'toast-warning';
+                icon = 'exclamation-triangle';
+            }
+            
+            var toastHtml = '<div class="toast align-items-center ' + toastClass + ' border-0" role="alert">' +
+                '<div class="d-flex">' +
+                '<div class="toast-body">' +
+                '<i class="bi bi-' + icon + ' me-2"></i>' + message +
+                '</div>' +
+                '<button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>' +
+                '</div>' +
+                '</div>';
+            
+            container.insertAdjacentHTML('beforeend', toastHtml);
+            
+            var toastEl = container.lastElementChild;
+            var toast = new bootstrap.Toast(toastEl, { delay: 4000 });
+            toast.show();
+            
+            toastEl.addEventListener('hidden.bs.toast', function() {
+                toastEl.remove();
+            });
+        }
+        
+        function showConfirmModal(title, message, confirmText, cancelText) {
+            return new Promise(function(resolve) {
+                var modalId = 'confirm-modal-' + Date.now();
+                var modalHtml = '<div class="confirm-modal-backdrop" id="' + modalId + '">' +
+                    '<div class="confirm-modal">' +
+                    '<h5>' + title + '</h5>' +
+                    '<p>' + message + '</p>' +
+                    '<div class="btn-group">' +
+                    '<button type="button" class="btn btn-outline-secondary" data-action="cancel">' + 
+                    (cancelText || '取消') + '</button>' +
+                    '<button type="button" class="btn btn-primary" data-action="confirm">' + 
+                    (confirmText || '确认') + '</button>' +
+                    '</div>' +
+                    '</div>' +
+                    '</div>';
+                
+                document.body.insertAdjacentHTML('beforeend', modalHtml);
+                var modal = document.getElementById(modalId);
+                
+                modal.addEventListener('click', function(e) {
+                    if (e.target.dataset.action === 'confirm') {
+                        resolve(true);
+                        modal.remove();
+                    } else if (e.target.dataset.action === 'cancel' || e.target === modal) {
+                        resolve(false);
+                        modal.remove();
+                    }
+                });
+                
+                document.addEventListener('keydown', function escHandler(e) {
+                    if (e.key === 'Escape') {
+                        resolve(false);
+                        modal.remove();
+                        document.removeEventListener('keydown', escHandler);
+                    }
+                });
+            });
+        }
+        
+        function setButtonLoading(btn, loading) {
+            if (loading) {
+                btn.classList.add('btn-loading');
+                var originalText = btn.innerHTML;
+                btn.dataset.originalText = originalText;
+                btn.innerHTML = '<span class="spinner"></span>处理中...';
+            } else {
+                btn.classList.remove('btn-loading');
+                if (btn.dataset.originalText) {
+                    btn.innerHTML = btn.dataset.originalText;
+                }
+            }
         }
     </script>
     {% block extra_js %}{% endblock %}

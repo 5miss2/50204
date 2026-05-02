@@ -42,7 +42,7 @@
                         </div>
                     </div>
                     
-                    <form method="POST">
+                    <form method="POST" id="deposit-form">
                         {{ form.hidden_tag() }}
                         
                         <div class="mb-4">
@@ -51,7 +51,9 @@
                         </div>
                         
                         <div class="d-grid mb-3">
-                            {{ form.submit(class="btn btn-primary btn-lg", value="确认支付 ¥" ~ deposit.amount|round(2)) }}
+                            <button type="button" class="btn btn-primary btn-lg" id="pay-deposit-btn">
+                                确认支付 ¥{{ deposit.amount|round(2) }}
+                            </button>
                         </div>
                         
                         <div class="text-center">
@@ -65,4 +67,22 @@
         </div>
     </div>
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('pay-deposit-btn').addEventListener('click', async function() {
+        var confirmed = await showConfirmModal(
+            '确认支付',
+            '您确定要支付保证金 ¥{{ deposit.amount|round(2) }} 吗？<br><br>支付后您将获得该拍品的竞价资格，拍卖结束后保证金将退还（违约除外）。',
+            '确认支付',
+            '取消'
+        );
+        
+        if (confirmed) {
+            setButtonLoading(this, true);
+            document.getElementById('deposit-form').submit();
+        }
+    });
+</script>
 {% endblock %}
