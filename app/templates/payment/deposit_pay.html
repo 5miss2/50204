@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+
+{% block title %}缴纳保证金 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-warning text-dark text-center">
+                    <h4 class="mb-0"><i class="bi bi-wallet2"></i> 缴纳保证金</h4>
+                </div>
+                <div class="card-body">
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <div class="d-flex">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                                     class="rounded me-3" style="width: 100px; height: 100px; object-fit: cover;">
+                                <div>
+                                    <h5 class="fw-bold">{{ auction.title }}</h5>
+                                    <p class="text-muted mb-1">
+                                        <i class="bi bi-tag"></i> {{ auction.category }}
+                                    </p>
+                                    <p class="mb-0">
+                                        <span class="text-muted">起拍价：</span>
+                                        <span class="fw-bold">¥{{ auction.starting_price|round(2) }}</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        缴纳保证金后才能参与竞价，保证金将在拍卖结束后退还（违约除外）。
+                    </div>
+                    
+                    <div class="mb-4 text-center p-4 bg-light rounded">
+                        <h6 class="text-muted mb-2">保证金金额</h6>
+                        <div class="display-4 text-primary fw-bold">
+                            ¥{{ deposit.amount|round(2) }}
+                        </div>
+                    </div>
+                    
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-4">
+                            <label class="form-label"><i class="bi bi-credit-card"></i> 选择支付方式</label>
+                            {{ form.payment_method(class="form-select") }}
+                        </div>
+                        
+                        <div class="d-grid mb-3">
+                            {{ form.submit(class="btn btn-primary btn-lg", value="确认支付 ¥" ~ deposit.amount|round(2)) }}
+                        </div>
+                        
+                        <div class="text-center">
+                            <a href="{{ url_for('auction.detail', id=auction.id) }}" class="text-muted">
+                                <i class="bi bi-arrow-left"></i> 返回拍品详情
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

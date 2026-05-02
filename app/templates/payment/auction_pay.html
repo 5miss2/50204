@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}支付尾款 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card shadow">
+                <div class="card-header bg-success text-white text-center">
+                    <h4 class="mb-0"><i class="bi bi-check-circle"></i> 恭喜成交！</h4>
+                </div>
+                <div class="card-body">
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <div class="d-flex">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                                     class="rounded me-3" style="width: 100px; height: 100px; object-fit: cover;">
+                                <div>
+                                    <h5 class="fw-bold">{{ auction.title }}</h5>
+                                    <p class="text-muted mb-1">
+                                        <i class="bi bi-tag"></i> {{ auction.category }}
+                                    </p>
+                                    <p class="mb-0">
+                                        <span class="text-muted">成交价格：</span>
+                                        <span class="fw-bold text-success">¥{{ total_amount|round(2) }}</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-4">
+                        <h6 class="text-muted mb-3">支付明细</h6>
+                        <div class="card p-3">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-muted">成交价格</span>
+                                <span>¥{{ total_amount|round(2) }}</span>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2 text-success">
+                                <span><i class="bi bi-wallet2"></i> 保证金抵扣</span>
+                                <span>-¥{{ deposit_used|round(2) }}</span>
+                            </div>
+                            <hr class="my-2">
+                            <div class="d-flex justify-content-between fw-bold">
+                                <span>待支付金额</span>
+                                <span class="text-danger fs-4">¥{{ remaining_amount|round(2) }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if remaining_amount > 0 %}
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-4">
+                            <label class="form-label"><i class="bi bi-credit-card"></i> 选择支付方式</label>
+                            {{ form.payment_method(class="form-select") }}
+                        </div>
+                        
+                        <div class="d-grid mb-3">
+                            {{ form.submit(class="btn btn-primary btn-lg", value="确认支付 ¥" ~ remaining_amount|round(2)) }}
+                        </div>
+                    </form>
+                    {% else %}
+                    <div class="alert alert-success text-center">
+                        <i class="bi bi-check-circle"></i> 保证金已足额抵扣，无需额外支付
+                    </div>
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        <div class="d-grid">
+                            {{ form.submit(class="btn btn-success btn-lg", value="确认收货") }}
+                        </div>
+                    </form>
+                    {% endif %}
+                    
+                    <div class="text-center mt-3">
+                        <a href="{{ url_for('auction.detail', id=auction.id) }}" class="text-muted">
+                            <i class="bi bi-arrow-left"></i> 返回拍品详情
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

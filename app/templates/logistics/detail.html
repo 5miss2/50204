@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}物流详情 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('logistics.list') }}">我的物流</a></li>
+            <li class="breadcrumb-item active">物流详情</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> 物流轨迹</h5>
+                    {% set status_class = {
+                        'pending': 'bg-secondary',
+                        'preparing': 'bg-info',
+                        'shipped': 'bg-primary',
+                        'in_transit': 'bg-warning',
+                        'delivered': 'bg-success',
+                        'returned': 'bg-danger',
+                        'cancelled': 'bg-secondary'
+                    } %}
+                    {% set status_text = {
+                        'pending': '待发货',
+                        'preparing': '准备中',
+                        'shipped': '已发货',
+                        'in_transit': '运输中',
+                        'delivered': '已送达',
+                        'returned': '已退回',
+                        'cancelled': '已取消'
+                    } %}
+                    <span class="badge {{ status_class.get(shipment.status, 'bg-secondary') }}">
+                        {{ status_text.get(shipment.status, shipment.status) }}
+                    </span>
+                </div>
+                <div class="card-body">
+                    {% if events %}
+                    <div class="timeline">
+                        {% for event in events|reverse %}
+                        <div class="timeline-item mb-4">
+                            <div class="d-flex">
+                                <div class="me-3">
+                                    <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" 
+                                         style="width: 30px; height: 30px;">
+                                        <i class="bi bi-check2"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="d-flex justify-content-between">
+                                        <h6 class="mb-1">{{ event.description }}</h6>
+                                        <small class="text-muted">{{ event.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+                                    </div>
+                                    {% if event.location %}
+                                    <small class="text-muted"><i class="bi bi-geo-alt"></i> {{ event.location }}</small>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                        {% endfor %}
+                    </div>
+                    {% else %}
+                    <div class="text-center py-5">
+                        <i class="bi bi-inbox text-secondary" style="font-size: 3rem;"></i>
+                        <p class="text-muted mt-3 mb-0">暂无物流信息</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-box"></i> 商品信息</h5>
+                </div>
+                <div class="card-body">
+                    {% if auction %}
+                    <div class="d-flex">
+                        <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                             class="rounded me-3" style="width: 80px; height: 80px; object-fit: cover;">
+                        <div>
+                            <h6 class="fw-bold">
+                                <a href="{{ url_for('auction.detail', id=auction.id) }}">
+                                    {{ auction.title }}
+                                </a>
+                            </h6>
+                            <p class="text-muted mb-1">
+                                <i class="bi bi-tag"></i> {{ auction.category }}
+                            </p>
+                            <p class="mb-0 fw-bold text-danger">
+                                成交价格：¥{{ auction.current_price|round(2) }}
+                            </p>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-info-circle"></i> 物流信息</h5>
+                </div>
+                <div class="card-body">
+                    {% if shipment.tracking_number %}
+                    <div class="mb-3">
+                        <span class="text-muted">物流单号</span>
+                        <div class="fw-bold fs-5">{{ shipment.tracking_number }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mb-3">
+                        <span class="text-muted">物流公司</span>
+                        <div class="fw-bold">{{ shipment.carrier or '-' }}</div>
+                    </div>
+                    
+                    {% if shipment.shipping_cost %}
+                    <div class="mb-3">
+                        <span class="text-muted">运费</span>
+                        <div class="fw-bold">¥{{ shipment.shipping_cost|round(2) }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if shipment.insurance_cost %}
+                    <div class="mb-3">
+                        <span class="text-muted">保险费</span>
+                        <div class="fw-bold">¥{{ shipment.insurance_cost|round(2) }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if shipment.estimated_delivery %}
+                    <div class="mb-3">
+                        <span class="text-muted">预计送达</span>
+                        <div class="fw-bold">{{ shipment.estimated_delivery }}</div>
+                    </div>
+                    {% endif %}
+                    
+                    {% if shipment.actual_delivery %}
+                    <div class="mb-3">
+                        <span class="text-muted">实际送达</span>
+                        <div class="fw-bold text-success">{{ shipment.actual_delivery.strftime('%Y-%m-%d %H:%M') }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person"></i> 收件人信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="mb-2">
+                        <span class="text-muted">姓名</span>
+                        <div class="fw-bold">{{ shipment.receiver_name or '-' }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted">电话</span>
+                        <div class="fw-bold">{{ shipment.receiver_phone or '-' }}</div>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-muted">地址</span>
+                        <div class="fw-bold">{{ shipment.receiver_address or '-' }}</div>
+                    </div>
+                </div>
+            </div>
+            
+            {% if shipment.status in ['shipped', 'in_transit'] and shipment.user_id == current_user.id %}
+            <div class="d-grid">
+                <a href="{{ url_for('logistics.confirm_delivery', id=shipment.id) }}" 
+                   class="btn btn-success btn-lg"
+                   onclick="return confirm('确认已收到货物？')">
+                    <i class="bi bi-check-circle"></i> 确认收货
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

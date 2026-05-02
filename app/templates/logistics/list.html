@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}我的物流 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <h2 class="mb-4"><i class="bi bi-truck"></i> 我的物流</h2>
+    
+    {% if shipments %}
+    <div class="card">
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover">
+                    <thead class="table-light">
+                        <tr>
+                            <th>物流单号</th>
+                            <th>拍品</th>
+                            <th>收件人</th>
+                            <th>物流公司</th>
+                            <th>运费</th>
+                            <th>状态</th>
+                            <th>创建时间</th>
+                            <th>操作</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for shipment in shipments %}
+                        <tr>
+                            <td>
+                                {% if shipment.tracking_number %}
+                                <span class="fw-bold">{{ shipment.tracking_number }}</span>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set auction = shipment.auction %}
+                                {% if auction %}
+                                <a href="{{ url_for('auction.detail', id=auction.id) }}">
+                                    {{ auction.title[:25] }}{% if auction.title|length > 25 %}...{% endif %}
+                                </a>
+                                {% else %}
+                                <span class="text-muted">-</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {{ shipment.receiver_name or '-' }}
+                                <br>
+                                <small class="text-muted">{{ shipment.receiver_phone or '' }}</small>
+                            </td>
+                            <td>{{ shipment.carrier or '-' }}</td>
+                            <td>
+                                {% if shipment.shipping_cost %}
+                                ¥{{ shipment.shipping_cost|round(2) }}
+                                {% else %}
+                                -
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% set status_class = {
+                                    'pending': 'bg-secondary',
+                                    'preparing': 'bg-info',
+                                    'shipped': 'bg-primary',
+                                    'in_transit': 'bg-warning',
+                                    'delivered': 'bg-success',
+                                    'returned': 'bg-danger',
+                                    'cancelled': 'bg-secondary'
+                                } %}
+                                {% set status_text = {
+                                    'pending': '待发货',
+                                    'preparing': '准备中',
+                                    'shipped': '已发货',
+                                    'in_transit': '运输中',
+                                    'delivered': '已送达',
+                                    'returned': '已退回',
+                                    'cancelled': '已取消'
+                                } %}
+                                <span class="badge {{ status_class.get(shipment.status, 'bg-secondary') }}">
+                                    {{ status_text.get(shipment.status, shipment.status) }}
+                                </span>
+                            </td>
+                            <td>{{ shipment.created_at.strftime('%Y-%m-%d') }}</td>
+                            <td>
+                                <div class="btn-group btn-group-sm">
+                                    <a href="{{ url_for('logistics.detail', id=shipment.id) }}" 
+                                       class="btn btn-outline-primary" title="查看详情">
+                                        <i class="bi bi-eye"></i>
+                                    </a>
+                                    {% if shipment.status in ['shipped', 'in_transit'] and shipment.user_id == current_user.id %}
+                                    <a href="{{ url_for('logistics.confirm_delivery', id=shipment.id) }}" 
+                                       class="btn btn-outline-success" title="确认收货"
+                                       onclick="return confirm('确认已收到货物？')">
+                                        <i class="bi bi-check-circle"></i>
+                                    </a>
+                                    {% endif %}
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-truck text-secondary" style="font-size: 5rem;"></i>
+        <h3 class="mt-3 text-muted">暂无物流订单</h3>
+        <p class="text-muted mb-4">您还没有任何物流订单</p>
+        <a href="{{ url_for('payment.my_payments') }}" class="btn btn-primary">
+            <i class="bi bi-credit-card"></i> 查看支付记录
+        </a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

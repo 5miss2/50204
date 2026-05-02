@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}个人资料 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-body text-center">
+                    <div class="mb-3">
+                        <i class="bi bi-person-circle text-secondary" style="font-size: 5rem;"></i>
+                    </div>
+                    <h5>{{ user.username }}</h5>
+                    <p class="text-muted mb-2">{{ user.email }}</p>
+                    <span class="badge bg-primary">{{ user.role.name if user.role else 'User' }}</span>
+                </div>
+                <div class="card-footer">
+                    <small class="text-muted">
+                        <i class="bi bi-calendar"></i> 注册于 {{ user.member_since.strftime('%Y-%m-%d') }}
+                    </small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-person-gear"></i> 编辑个人资料</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">用户名</label>
+                                <input type="text" class="form-control" value="{{ user.username }}" disabled>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">邮箱</label>
+                                <input type="email" class="form-control" value="{{ user.email }}" disabled>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">真实姓名</label>
+                                <input type="text" class="form-control" name="name" 
+                                       value="{{ user.name or '' }}" placeholder="请输入真实姓名">
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">联系电话</label>
+                                <input type="text" class="form-control" name="phone" 
+                                       value="{{ user.phone or '' }}" placeholder="请输入联系电话">
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">收货地址</label>
+                            <textarea class="form-control" name="address" rows="3" 
+                                      placeholder="请输入详细的收货地址">{{ user.address or '' }}</textarea>
+                        </div>
+                        
+                        <div class="d-flex justify-content-between">
+                            <a href="{{ url_for('auth.change_password') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-key"></i> 修改密码
+                            </a>
+                            <button type="submit" class="btn btn-primary">
+                                <i class="bi bi-check-lg"></i> 保存修改
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+            
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-activity"></i> 账户概览</h5>
+                </div>
+                <div class="card-body">
+                    <div class="row text-center">
+                        <div class="col-md-3">
+                            <h4 class="text-primary">{{ user.auctions_submitted.count() }}</h4>
+                            <p class="text-muted mb-0">提交拍品</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h4 class="text-success">{{ user.bids.count() }}</h4>
+                            <p class="text-muted mb-0">出价次数</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h4 class="text-warning">{{ user.deposits.filter_by(status='paid').count() }}</h4>
+                            <p class="text-muted mb-0">有效保证金</p>
+                        </div>
+                        <div class="col-md-3">
+                            <h4 class="text-info">{{ user.payments.count() }}</h4>
+                            <p class="text-muted mb-0">支付记录</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

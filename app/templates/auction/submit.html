@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+
+{% block title %}提交拍品 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-plus-circle"></i> 提交拍品</h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 
+                            请准确填写拍品信息，提交后将由管理员审核。
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-tag"></i> {{ form.title.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.title(class="form-control", placeholder="请输入拍品名称") }}
+                                {% if form.title.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.title.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-folder"></i> {{ form.category.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.category(class="form-select") }}
+                                {% if form.category.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.category.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <i class="bi bi-file-text"></i> {{ form.description.label.text }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.description(class="form-control", rows=5, placeholder="请详细描述拍品的特征、历史、来源等信息") }}
+                            {% if form.description.errors %}
+                            <div class="invalid-feedback d-block">
+                                {% for error in form.description.errors %}
+                                {{ error }}
+                                {% endfor %}
+                            </div>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-currency-yen"></i> {{ form.starting_price.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.starting_price(class="form-control", placeholder="起拍价") }}
+                                </div>
+                                {% if form.starting_price.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.starting_price.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-shield-check"></i> {{ form.reserve_price.label.text }}
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.reserve_price(class="form-control", placeholder="保留价（可选）") }}
+                                </div>
+                                <small class="text-muted">不设置则无保留价</small>
+                                {% if form.reserve_price.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.reserve_price.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-plus-circle"></i> {{ form.increment.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.increment(class="form-control", placeholder="加价幅度") }}
+                                </div>
+                                {% if form.increment.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.increment.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-wallet2"></i> {{ form.deposit_amount.label.text }}
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.deposit_amount(class="form-control", placeholder="保证金（可选）") }}
+                                </div>
+                                <small class="text-muted">不填则默认起拍价的10%</small>
+                                {% if form.deposit_amount.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.deposit_amount.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-star"></i> {{ form.condition.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.condition(class="form-select") }}
+                                {% if form.condition.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.condition.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-geo-alt"></i> {{ form.location.label.text }}
+                                </label>
+                                {{ form.location(class="form-control", placeholder="拍品所在地") }}
+                                {% if form.location.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.location.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-journal"></i> {{ form.provenance.label.text }}
+                                </label>
+                                {{ form.provenance(class="form-control", placeholder="来源传承") }}
+                                {% if form.provenance.errors %}
+                                <div class="invalid-feedback d-block">
+                                    {% for error in form.provenance.errors %}
+                                    {{ error }}
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-end gap-2">
+                            {{ form.save_draft(class="btn btn-outline-secondary") }}
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

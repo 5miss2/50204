@@ -1,0 +1,356 @@
+{% extends "base.html" %}
+
+{% block title %}{{ auction.title }} - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-4">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">首页</a></li>
+            <li class="breadcrumb-item"><a href="{{ url_for('auction.list', status=auction.status) }}">
+                {% if auction.status == 'active' %}正在拍卖
+                {% elif auction.status == 'preview' %}预展中
+                {% else %}拍品列表{% endif %}
+            </a></li>
+            <li class="breadcrumb-item active">拍品详情</li>
+        </ol>
+    </nav>
+    
+    <div class="row">
+        <div class="col-md-6">
+            <div class="card">
+                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=landscape_4_3" 
+                     class="card-img-top" alt="{{ auction.title }}" style="height: 400px; object-fit: cover;">
+            </div>
+        </div>
+        
+        <div class="col-md-6">
+            <div class="card h-100">
+                <div class="card-body">
+                    <div class="d-flex justify-content-between align-items-start mb-3">
+                        <h2 class="mb-0">{{ auction.title }}</h2>
+                        <span class="badge 
+                            {% if auction.status == 'active' %}bg-danger
+                            {% elif auction.status == 'preview' %}bg-info
+                            {% elif auction.status == 'sold' %}bg-success
+                            {% elif auction.status == 'paused' %}bg-warning
+                            {% else %}bg-secondary{% endif %} status-badge" style="font-size: 1rem;">
+                            {% if auction.status == 'active' %}<i class="bi bi-fire"></i> 拍卖中
+                            {% elif auction.status == 'preview' %}<i class="bi bi-eye"></i> 预展中
+                            {% elif auction.status == 'sold' %}<i class="bi bi-check-circle"></i> 已成交
+                            {% elif auction.status == 'paused' %}<i class="bi bi-pause"></i> 已暂停
+                            {% elif auction.status == 'unsold' %}<i class="bi bi-x-circle"></i> 流拍
+                            {% else %}{{ auction.status }}{% endif %}
+                        </span>
+                    </div>
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <div class="bg-light p-3 rounded">
+                                <small class="text-muted">起拍价</small>
+                                <h3 class="text-primary mb-0">¥{{ auction.starting_price|round(2) }}</h3>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="bg-light p-3 rounded">
+                                <small class="text-muted">当前价格</small>
+                                <h3 class="text-danger mb-0" id="current-price">
+                                    ¥{{ (highest_bid.amount if highest_bid else auction.starting_price)|round(2) }}
+                                </h3>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    {% if auction.reserve_price %}
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 保留价：¥{{ auction.reserve_price|round(2) }}
+                        <small class="text-muted">（需达到此价格才能成交）</small>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="row mb-4">
+                        <div class="col-md-4">
+                            <small class="text-muted">加价幅度</small>
+                            <div class="fw-bold">¥{{ auction.increment|round(2) }}</div>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted">出价次数</small>
+                            <div class="fw-bold" id="bid-count">{{ auction.get_bid_count() }} 次</div>
+                        </div>
+                        <div class="col-md-4">
+                            <small class="text-muted">保证金</small>
+                            <div class="fw-bold">¥{{ auction.calculate_deposit()|round(2) }}</div>
+                        </div>
+                    </div>
+                    
+                    {% if auction.status == 'active' %}
+                    <div class="alert alert-warning text-center">
+                        <i class="bi bi-clock"></i> 剩余时间：
+                        <span class="countdown" id="main-countdown" style="font-size: 1.5rem;">计算中...</span>
+                    </div>
+                    {% elif auction.status == 'preview' %}
+                    <div class="alert alert-info text-center">
+                        <i class="bi bi-eye"></i> 预展中，拍卖将于 
+                        <strong>{{ auction.auction_start_time.strftime('%Y-%m-%d %H:%M') if auction.auction_start_time else '待定' }}</strong> 开始
+                    </div>
+                    {% endif %}
+                    
+                    {% if auction.status == 'active' %}
+                        {% if current_user.is_authenticated %}
+                            {% if has_deposit %}
+                            <div class="card mb-3">
+                                <div class="card-body">
+                                    <h5 class="card-title"><i class="bi bi-gavel"></i> 快速出价</h5>
+                                    <div class="d-flex gap-2 flex-wrap mb-3">
+                                        <button class="btn btn-outline-primary quick-bid" 
+                                                data-increment="{{ auction.increment }}">
+                                            +¥{{ auction.increment|round(2) }}
+                                        </button>
+                                        <button class="btn btn-outline-primary quick-bid" 
+                                                data-increment="{{ auction.increment * 2 }}">
+                                            +¥{{ (auction.increment * 2)|round(2) }}
+                                        </button>
+                                        <button class="btn btn-outline-primary quick-bid" 
+                                                data-increment="{{ auction.increment * 5 }}">
+                                            +¥{{ (auction.increment * 5)|round(2) }}
+                                        </button>
+                                    </div>
+                                    <div class="input-group mb-3">
+                                        <span class="input-group-text">¥</span>
+                                        <input type="number" class="form-control" id="bid-amount" 
+                                               placeholder="输入出价金额" step="1">
+                                        <button class="btn btn-primary" type="button" id="place-bid-btn">
+                                            <i class="bi bi-gavel"></i> 确认出价
+                                        </button>
+                                    </div>
+                                    <small class="text-muted">
+                                        当前最低出价：¥{{ ((highest_bid.amount if highest_bid else auction.starting_price) + auction.increment)|round(2) }}
+                                    </small>
+                                </div>
+                            </div>
+                            {% else %}
+                            <div class="alert alert-warning">
+                                <i class="bi bi-exclamation-triangle"></i> 
+                                您需要先缴纳保证金才能参与竞价
+                                <a href="{{ url_for('payment.pay_deposit', auction_id=auction.id) }}" 
+                                   class="btn btn-primary btn-sm ms-2">
+                                    <i class="bi bi-credit-card"></i> 缴纳保证金
+                                </a>
+                            </div>
+                            {% endif %}
+                        {% else %}
+                        <div class="alert alert-info">
+                            <i class="bi bi-info-circle"></i> 
+                            请先登录后参与竞价
+                            <a href="{{ url_for('auth.login', next=request.url) }}" 
+                               class="btn btn-primary btn-sm ms-2">
+                                <i class="bi bi-box-arrow-in-right"></i> 立即登录
+                            </a>
+                        </div>
+                        {% endif %}
+                    {% elif auction.status == 'sold' %}
+                    <div class="alert alert-success">
+                        <i class="bi bi-check-circle-fill"></i> 
+                        <strong>恭喜成交！</strong>
+                        该拍品已被 
+                        <strong>{{ auction.winner.username if auction.winner else '某位买家' }}</strong> 
+                        以 <strong class="text-success">¥{{ auction.current_price|round(2) }}</strong> 拍得
+                    </div>
+                    {% endif %}
+                    
+                    <div class="mt-4">
+                        <h5><i class="bi bi-info-circle"></i> 拍品信息</h5>
+                        <hr>
+                        <div class="row">
+                            <div class="col-md-6 mb-2">
+                                <span class="text-muted">分类：</span>
+                                <span class="fw-bold">{{ auction.category }}</span>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <span class="text-muted">品相：</span>
+                                <span class="fw-bold">{{ auction.condition }}</span>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <span class="text-muted">所在地：</span>
+                                <span class="fw-bold">{{ auction.location or '待定' }}</span>
+                            </div>
+                            <div class="col-md-6 mb-2">
+                                <span class="text-muted">提交者：</span>
+                                <span class="fw-bold">{{ auction.submitter.username if auction.submitter else '未知' }}</span>
+                            </div>
+                        </div>
+                        {% if auction.description %}
+                        <div class="mt-3">
+                            <span class="text-muted">拍品描述：</span>
+                            <p class="mt-2">{{ auction.description }}</p>
+                        </div>
+                        {% endif %}
+                        {% if auction.provenance %}
+                        <div class="mt-3">
+                            <span class="text-muted">来源传承：</span>
+                            <p class="mt-2">{{ auction.provenance }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    {% if bids %}
+    <div class="row mt-4">
+        <div class="col-md-12">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-clock-history"></i> 出价历史</h5>
+                </div>
+                <div class="card-body bid-history" id="bid-history">
+                    {% for bid in bids %}
+                    <div class="bid-item {% if loop.first %}highest{% endif %}">
+                        <div class="d-flex justify-content-between">
+                            <div>
+                                {% if loop.first %}
+                                <span class="badge bg-success"><i class="bi bi-trophy"></i> 领先</span>
+                                {% endif %}
+                                <strong>{{ bid.bidder.username }}</strong>
+                                {% if bid.is_auto %}
+                                <span class="badge bg-info">自动出价</span>
+                                {% endif %}
+                            </div>
+                            <div class="text-end">
+                                <div class="fw-bold {% if loop.first %}text-success{% endif %}">
+                                    ¥{{ bid.amount|round(2) }}
+                                </div>
+                                <small class="text-muted">{{ bid.created_at.strftime('%Y-%m-%d %H:%M:%S') }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    var auctionId = {{ auction.id }};
+    var currentPrice = {{ highest_bid.amount if highest_bid else auction.starting_price }};
+    var increment = {{ auction.increment }};
+    var auctionStatus = '{{ auction.status }}';
+    
+    {% if auction.auction_end_time %}
+    startCountdown('main-countdown', '{{ auction.auction_end_time.isoformat() }}');
+    {% endif %}
+    
+    if (auctionStatus === 'active') {
+        initSocket();
+        
+        socket.on('connect', function() {
+            socket.emit('join_auction', { auction_id: auctionId });
+        });
+        
+        socket.on('new_bid', function(data) {
+            if (data.auction_id == auctionId) {
+                updateBidDisplay(data);
+            }
+        });
+        
+        socket.on('price_update', function(data) {
+            if (data.auction_id == auctionId) {
+                currentPrice = data.current_price;
+                document.getElementById('current-price').textContent = '¥' + currentPrice.toLocaleString('zh-CN', {minimumFractionDigits: 2});
+                updateMinimumBid();
+            }
+        });
+        
+        socket.on('bid_error', function(data) {
+            alert('出价失败：' + data.message);
+        });
+        
+        socket.on('bid_success', function(data) {
+            alert('出价成功！您的出价：¥' + data.amount.toLocaleString('zh-CN', {minimumFractionDigits: 2}));
+        });
+    }
+    
+    function updateBidDisplay(data) {
+        var bidHistory = document.getElementById('bid-history');
+        if (!bidHistory) return;
+        
+        var newBidHtml = '<div class="bid-item">' +
+            '<div class="d-flex justify-content-between">' +
+            '<div>' +
+            '<strong>' + data.bidder + '</strong>' +
+            (data.is_auto ? ' <span class="badge bg-info">自动出价</span>' : '') +
+            '</div>' +
+            '<div class="text-end">' +
+            '<div class="fw-bold">¥' + data.amount.toLocaleString('zh-CN', {minimumFractionDigits: 2}) + '</div>' +
+            '<small class="text-muted">' + formatTime(data.time) + '</small>' +
+            '</div>' +
+            '</div>' +
+            '</div>';
+        
+        bidHistory.insertAdjacentHTML('afterbegin', newBidHtml);
+        
+        var bidCount = document.getElementById('bid-count');
+        if (bidCount) {
+            var count = parseInt(bidCount.textContent) + 1;
+            bidCount.textContent = count + ' 次';
+        }
+        
+        var items = bidHistory.querySelectorAll('.bid-item');
+        items.forEach(function(item, index) {
+            if (index === 0) {
+                item.classList.add('highest');
+                item.querySelector('.d-flex > div:first-child').innerHTML += 
+                    ' <span class="badge bg-success"><i class="bi bi-trophy"></i> 领先</span>';
+            } else {
+                item.classList.remove('highest');
+                var badge = item.querySelector('.bi-trophy');
+                if (badge) {
+                    badge.closest('.badge').remove();
+                }
+            }
+        });
+    }
+    
+    function updateMinimumBid() {
+        var minBid = currentPrice + increment;
+        var infoEl = document.querySelector('.small.text-muted');
+        if (infoEl) {
+            infoEl.textContent = '当前最低出价：¥' + minBid.toLocaleString('zh-CN', {minimumFractionDigits: 2});
+        }
+    }
+    
+    document.querySelectorAll('.quick-bid').forEach(function(btn) {
+        btn.addEventListener('click', function() {
+            var addAmount = parseFloat(this.dataset.increment);
+            var minBid = currentPrice + increment;
+            var bidAmount = Math.max(minBid, currentPrice + addAmount);
+            document.getElementById('bid-amount').value = bidAmount;
+        });
+    });
+    
+    document.getElementById('place-bid-btn').addEventListener('click', function() {
+        var bidAmount = parseFloat(document.getElementById('bid-amount').value);
+        
+        if (!bidAmount || bidAmount <= 0) {
+            alert('请输入有效的出价金额');
+            return;
+        }
+        
+        var minBid = currentPrice + increment;
+        if (bidAmount < minBid) {
+            alert('出价必须至少为 ¥' + minBid.toLocaleString('zh-CN', {minimumFractionDigits: 2}));
+            return;
+        }
+        
+        socket.emit('place_bid', {
+            auction_id: auctionId,
+            amount: bidAmount
+        });
+    });
+</script>
+{% endblock %}
