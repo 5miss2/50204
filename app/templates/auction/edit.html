@@ -1,0 +1,131 @@
+{% extends "base.html" %}
+
+{% block title %}编辑拍品 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-10">
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0"><i class="bi bi-pencil"></i> 编辑拍品</h5>
+                    <span class="badge 
+                        {% if auction.status == 'draft' %}bg-secondary
+                        {% elif auction.status == 'rejected' %}bg-danger
+                        {% else %}bg-primary{% endif %}">
+                        {% if auction.status == 'draft' %}草稿
+                        {% elif auction.status == 'rejected' %}已驳回
+                        {% else %}{{ auction.status }}{% endif %}
+                    </span>
+                </div>
+                <div class="card-body">
+                    {% if auction.rejection_reason %}
+                    <div class="alert alert-danger">
+                        <i class="bi bi-exclamation-triangle"></i> 
+                        <strong>驳回原因：</strong>{{ auction.rejection_reason }}
+                    </div>
+                    {% endif %}
+                    
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="row">
+                            <div class="col-md-8 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-tag"></i> {{ form.title.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.title(class="form-control") }}
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-folder"></i> {{ form.category.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.category(class="form-select") }}
+                            </div>
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <i class="bi bi-file-text"></i> {{ form.description.label.text }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.description(class="form-control", rows=5) }}
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-currency-yen"></i> {{ form.starting_price.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.starting_price(class="form-control") }}
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-shield-check"></i> {{ form.reserve_price.label.text }}
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.reserve_price(class="form-control") }}
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-plus-circle"></i> {{ form.increment.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.increment(class="form-control") }}
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-wallet2"></i> {{ form.deposit_amount.label.text }}
+                                </label>
+                                <div class="input-group">
+                                    <span class="input-group-text">¥</span>
+                                    {{ form.deposit_amount(class="form-control") }}
+                                </div>
+                                <small class="text-muted">不填则默认起拍价的10%</small>
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-star"></i> {{ form.condition.label.text }} <span class="text-danger">*</span>
+                                </label>
+                                {{ form.condition(class="form-select") }}
+                            </div>
+                        </div>
+                        
+                        <div class="row">
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-geo-alt"></i> {{ form.location.label.text }}
+                                </label>
+                                {{ form.location(class="form-control") }}
+                            </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">
+                                    <i class="bi bi-journal"></i> {{ form.provenance.label.text }}
+                                </label>
+                                {{ form.provenance(class="form-control") }}
+                            </div>
+                        </div>
+                        
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('auction.my_auctions') }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x"></i> 取消
+                            </a>
+                            {{ form.save_draft(class="btn btn-outline-primary") }}
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

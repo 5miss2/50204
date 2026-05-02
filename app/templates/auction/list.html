@@ -1,0 +1,173 @@
+{% extends "base.html" %}
+
+{% block title %}拍品列表 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2 class="mb-0">
+            {% if status == 'active' %}
+            <i class="bi bi-fire text-danger"></i> 正在拍卖
+            {% elif status == 'preview' %}
+            <i class="bi bi-eye text-info"></i> 预展中
+            {% elif status == 'sold' or status == 'unsold' %}
+            <i class="bi bi-clock-history text-secondary"></i> 历史拍卖
+            {% else %}
+            <i class="bi bi-box"></i> 拍品列表
+            {% endif %}
+        </h2>
+        <div class="btn-group">
+            <a href="{{ url_for('auction.list', status='active') }}" 
+               class="btn {% if status == 'active' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                正在拍卖
+            </a>
+            <a href="{{ url_for('auction.list', status='preview') }}" 
+               class="btn {% if status == 'preview' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                预展中
+            </a>
+            <a href="{{ url_for('auction.list', status='sold') }}" 
+               class="btn {% if status == 'sold' %}btn-primary{% else %}btn-outline-primary{% endif %}">
+                已成交
+            </a>
+        </div>
+    </div>
+    
+    {% if auctions %}
+    <div class="row">
+        {% for auction in auctions %}
+        <div class="col-md-3 mb-4">
+            <div class="card auction-card h-100">
+                <span class="badge 
+                    {% if auction.status == 'active' %}bg-danger
+                    {% elif auction.status == 'preview' %}bg-info
+                    {% elif auction.status == 'sold' %}bg-success
+                    {% elif auction.status == 'paused' %}bg-warning
+                    {% else %}bg-secondary{% endif %} status-badge">
+                    {% if auction.status == 'active' %}
+                    <i class="bi bi-fire"></i> 拍卖中
+                    {% elif auction.status == 'preview' %}
+                    <i class="bi bi-eye"></i> 预展中
+                    {% elif auction.status == 'sold' %}
+                    <i class="bi bi-check-circle"></i> 已成交
+                    {% elif auction.status == 'paused' %}
+                    <i class="bi bi-pause"></i> 已暂停
+                    {% elif auction.status == 'unsold' %}
+                    <i class="bi bi-x-circle"></i> 流拍
+                    {% else %}
+                    {{ auction.status }}
+                    {% endif %}
+                </span>
+                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                     class="card-img-top" alt="{{ auction.title }}">
+                <div class="card-body">
+                    <h5 class="card-title text-truncate">{{ auction.title }}</h5>
+                    <p class="card-text text-muted small mb-2">
+                        <i class="bi bi-tag"></i> {{ auction.category }}
+                    </p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="text-muted small">
+                                {% if auction.status == 'sold' %}成交价
+                                {% elif auction.status in ['active', 'paused'] %}当前价
+                                {% else %}起拍价{% endif %}
+                            </span>
+                            <div class="price-display">
+                                ¥{{ (auction.current_price or auction.starting_price)|round(2) }}
+                            </div>
+                        </div>
+                        <div class="text-end">
+                            <span class="text-muted small">出价</span>
+                            <div class="fw-bold">{{ auction.get_bid_count() }} 次</div>
+                        </div>
+                    </div>
+                    {% if auction.status == 'active' and auction.auction_end_time %}
+                    <div class="mt-3 text-center">
+                        <small class="text-muted">剩余时间</small>
+                        <div class="countdown" id="countdown-{{ auction.id }}">计算中...</div>
+                    </div>
+                    {% endif %}
+                </div>
+                <div class="card-footer bg-white">
+                    <a href="{{ url_for('auction.detail', id=auction.id) }}" 
+                       class="btn {% if auction.status == 'active' %}btn-primary{% else %}btn-outline-primary{% endif %} w-100">
+                        {% if auction.status == 'active' %}
+                        <i class="bi bi-bag-heart"></i> 立即出价
+                        {% else %}
+                        <i class="bi bi-eye"></i> 查看详情
+                        {% endif %}
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    
+    {% if pagination.pages > 1 %}
+    <nav class="mt-4">
+        <ul class="pagination justify-content-center">
+            {% if pagination.has_prev %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('auction.list', status=status, page=pagination.prev_num) }}">
+                    <i class="bi bi-chevron-left"></i>
+                </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+                <span class="page-link"><i class="bi bi-chevron-left"></i></span>
+            </li>
+            {% endif %}
+            
+            {% for page in pagination.iter_pages() %}
+                {% if page %}
+                    {% if page != pagination.page %}
+                    <li class="page-item">
+                        <a class="page-link" href="{{ url_for('auction.list', status=status, page=page) }}">
+                            {{ page }}
+                        </a>
+                    </li>
+                    {% else %}
+                    <li class="page-item active">
+                        <span class="page-link">{{ page }}</span>
+                    </li>
+                    {% endif %}
+                {% else %}
+                <li class="page-item disabled">
+                    <span class="page-link">...</span>
+                </li>
+                {% endif %}
+            {% endfor %}
+            
+            {% if pagination.has_next %}
+            <li class="page-item">
+                <a class="page-link" href="{{ url_for('auction.list', status=status, page=pagination.next_num) }}">
+                    <i class="bi bi-chevron-right"></i>
+                </a>
+            </li>
+            {% else %}
+            <li class="page-item disabled">
+                <span class="page-link"><i class="bi bi-chevron-right"></i></span>
+            </li>
+            {% endif %}
+        </ul>
+    </nav>
+    {% endif %}
+    
+    {% else %}
+    <div class="text-center py-5">
+        <i class="bi bi-inbox text-secondary" style="font-size: 5rem;"></i>
+        <h3 class="mt-3 text-muted">暂无拍品</h3>
+        <p class="text-muted">请稍后再来查看</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    {% for auction in auctions %}
+        {% if auction.status == 'active' and auction.auction_end_time %}
+        startCountdown('countdown-{{ auction.id }}', '{{ auction.auction_end_time.isoformat() }}');
+        {% endif %}
+    {% endfor %}
+</script>
+{% endblock %}

@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}更新物流信息 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0"><i class="bi bi-pencil"></i> 更新物流信息</h5>
+                </div>
+                <div class="card-body">
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <h6 class="text-muted">当前物流信息</h6>
+                            <div class="row">
+                                <div class="col-md-4 mb-2">
+                                    <span class="text-muted">物流单号</span>
+                                    <div class="fw-bold">{{ shipment.tracking_number or '-' }}</div>
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <span class="text-muted">物流公司</span>
+                                    <div class="fw-bold">{{ shipment.carrier or '-' }}</div>
+                                </div>
+                                <div class="col-md-4 mb-2">
+                                    <span class="text-muted">当前状态</span>
+                                    <div>
+                                        {% set status_class = {
+                                            'pending': 'bg-secondary',
+                                            'preparing': 'bg-info',
+                                            'shipped': 'bg-primary',
+                                            'in_transit': 'bg-warning',
+                                            'delivered': 'bg-success',
+                                            'returned': 'bg-danger',
+                                            'cancelled': 'bg-secondary'
+                                        } %}
+                                        {% set status_text = {
+                                            'pending': '待发货',
+                                            'preparing': '准备中',
+                                            'shipped': '已发货',
+                                            'in_transit': '运输中',
+                                            'delivered': '已送达',
+                                            'returned': '已退回',
+                                            'cancelled': '已取消'
+                                        } %}
+                                        <span class="badge {{ status_class.get(shipment.status, 'bg-secondary') }}">
+                                            {{ status_text.get(shipment.status, shipment.status) }}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <form method="POST">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.tracking_number.label.text }}</label>
+                            {{ form.tracking_number(class="form-control", placeholder="请输入物流单号") }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">
+                                <i class="bi bi-flag"></i> {{ form.status.label.text }} <span class="text-danger">*</span>
+                            </label>
+                            {{ form.status(class="form-select") }}
+                        </div>
+                        
+                        <div class="mb-3">
+                            <label class="form-label">{{ form.actual_delivery.label.text }}</label>
+                            {{ form.actual_delivery(class="form-control", type="datetime-local") }}
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label">{{ form.notes.label.text }}</label>
+                            {{ form.notes(class="form-control", rows=2, placeholder="备注信息") }}
+                        </div>
+                        
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('logistics.detail', id=shipment.id) }}" class="btn btn-outline-secondary">
+                                <i class="bi bi-x"></i> 取消
+                            </a>
+                            {{ form.submit(class="btn btn-primary") }}
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

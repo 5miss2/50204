@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+
+{% block title %}保证金退款 - 拍卖会竞价系统{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+    <div class="row justify-content-center">
+        <div class="col-md-6">
+            <div class="card shadow">
+                <div class="card-header bg-info text-white text-center">
+                    <h4 class="mb-0"><i class="bi bi-arrow-return-left"></i> 保证金退款</h4>
+                </div>
+                <div class="card-body">
+                    {% if auction %}
+                    <div class="card bg-light mb-4">
+                        <div class="card-body">
+                            <div class="d-flex">
+                                <img src="https://trae-api-cn.mchost.guru/api/ide/v1/text_to_image?prompt={{ auction.category }}%20auction%20item%20elegant%20display&image_size=square" 
+                                     class="rounded me-3" style="width: 80px; height: 80px; object-fit: cover;">
+                                <div>
+                                    <h6 class="fw-bold">{{ auction.title }}</h6>
+                                    <p class="text-muted mb-1 small">
+                                        拍品状态：
+                                        {% if auction.status == 'sold' %}已成交
+                                        {% elif auction.status == 'unsold' %}流拍
+                                        {% else %}{{ auction.status }}{% endif %}
+                                    </p>
+                                    <p class="mb-0">
+                                        <span class="text-muted">保证金金额：</span>
+                                        <span class="fw-bold text-danger">¥{{ deposit.amount|round(2) }}</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="alert alert-info">
+                        <i class="bi bi-info-circle"></i> 
+                        保证金将原路退回至您的支付账户，预计1-3个工作日到账。
+                    </div>
+                    
+                    <form method="POST" id="refund-form">
+                        {{ form.hidden_tag() }}
+                        
+                        <div class="mb-4">
+                            <label class="form-label">{{ form.reason.label.text }}（可选）</label>
+                            {{ form.reason(class="form-control", rows=2, placeholder="请输入退款原因") }}
+                        </div>
+                        
+                        <div class="d-grid mb-3">
+                            <button type="button" class="btn btn-primary btn-lg" id="refund-btn">
+                                确认退款
+                            </button>
+                        </div>
+                        
+                        <div class="text-center">
+                            <a href="{{ url_for('payment.my_deposits') }}" class="text-muted">
+                                <i class="bi bi-arrow-left"></i> 返回保证金列表
+                            </a>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    document.getElementById('refund-btn').addEventListener('click', async function() {
+        var confirmed = await showConfirmModal(
+            '确认退款',
+            '您确定要申请退款 ¥{{ deposit.amount|round(2) }} 吗？<br><br>保证金将原路退回至您的支付账户，预计1-3个工作日到账。',
+            '确认退款',
+            '取消'
+        );
+        
+        if (confirmed) {
+            setButtonLoading(this, true);
+            document.getElementById('refund-form').submit();
+        }
+    });
+</script>
+{% endblock %}
